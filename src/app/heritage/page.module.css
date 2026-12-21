@@ -1,10 +1,10 @@
 .main {
-    width: 100vw;
+    width: 100%;
     min-height: 100vh;
     padding-top: 0; /* SpatialMorphHero starts flush at top: 0 for 100% accurate sticky frame math */
     background-color: var(--off-white);
     color: var(--obsidian);
-    overflow-x: hidden;
+    overflow-x: clip; /* Preserves position: sticky descendants (overflow-x: hidden breaks sticky) */
 }
 
 /* Common Section */
