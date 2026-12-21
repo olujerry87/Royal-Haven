@@ -158,9 +158,9 @@ export default function WardrobeWidget() {
         setItemColors((prev) => {
             const current = prev[itemId] || [];
             if (current.includes(colorId)) {
-                return { ...prev, [itemId]: [] };
+                return { ...prev, [itemId]: current.filter((c) => c !== colorId) };
             }
-            return { ...prev, [itemId]: [colorId] };
+            return { ...prev, [itemId]: [...current, colorId] };
         });
     };
 
@@ -279,11 +279,10 @@ export default function WardrobeWidget() {
                             weather={weather}
                             event={event}
                             onEventChange={handleEventChange}
+                            outfits={recommendation?.outfits || []}
                             items={recommendation?.matchedItems || []}
-                            alternateItems={recommendation?.alternateItems || []}
                             formulaName={recommendation?.formulaName || null}
                             weatherGuidance={recommendation?.weatherGuidance || null}
-                            howToWear={recommendation?.howToWear || []}
                             loading={recLoading}
                             onResetVibe={handleResetVibe}
                             onStartOver={handleStartOver}

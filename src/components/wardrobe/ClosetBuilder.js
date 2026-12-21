@@ -7,6 +7,7 @@ import styles from "./ClosetBuilder.module.css";
 
 function getItemGroup(category = "", name = "") {
     const text = `${category} ${name}`.toLowerCase();
+    if (/oxford shirt|dress shirt|button|denim shirt|flannel/.test(text)) return "tops";
     if (/(jean|trouser|slack|chino|pant|jogger|legging|short|skirt|culotte|palazzo)/.test(text) || ["trousers", "jeans", "shorts", "skirt"].includes(category)) {
         return "bottoms";
     }
@@ -35,15 +36,13 @@ const FILTER_TABS = [
     { id: "accessories", label: "Headwear & Extras" },
 ];
 
-const QUICK_COLORS = [
-    { id: "black", hex: "#1A1A1A", label: "Black" },
-    { id: "white", hex: "#F5F5F5", label: "White" },
-    { id: "earth", hex: "#8B5A2B", label: "Brown/Camel" },
-    { id: "navy",  hex: "#1E3A5F", label: "Navy" },
-    { id: "grey",  hex: "#808080", label: "Grey" },
-    { id: "blue",  hex: "#64B5F6", label: "Ice Blue" },
-    { id: "red",   hex: "#D32F2F", label: "Red" },
-    { id: "green", hex: "#388E3C", label: "Green" },
+export const TONE_FAMILIES = [
+    { id: "black_charcoal", label: "Black & Charcoal", shades: "black, dark grey, washed black", hex: "#1F2024" },
+    { id: "white_cream",    label: "White & Cream",    shades: "white, ivory, off-white, cream", hex: "#F4F1EA" },
+    { id: "earth_neutrals", label: "Earth & Neutrals", shades: "khaki, tan, beige, brown, olive", hex: "#A67B5B" },
+    { id: "blues_denim",    label: "Blues & Denim",    shades: "navy, sky blue, cobalt, indigo", hex: "#2D5A88" },
+    { id: "warm_bold",      label: "Warm & Bold",      shades: "reds, pinks, burgundy, orange, yellow", hex: "#C83E37" },
+    { id: "cool_jewel",     label: "Cool & Jewel",     shades: "greens, purples, teal, lavender", hex: "#3B7A57" },
 ];
 
 export default function ClosetBuilder({
@@ -58,6 +57,7 @@ export default function ClosetBuilder({
 }) {
     const [activeTab, setActiveTab] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
+    const [activeToneInfo, setActiveToneInfo] = useState(null);
 
     const filteredItems = useMemo(() => {
         return items.filter((item) => {
@@ -71,6 +71,14 @@ export default function ClosetBuilder({
         () => items.filter((i) => closetIds.has(i.id)),
         [items, closetIds]
     );
+
+    // Count each selected color tone as a distinct piece in the closet
+    const totalPiecesCount = useMemo(() => {
+        return selectedItems.reduce((sum, item) => {
+            const cols = itemColors?.[item.id] || [];
+            return sum + Math.max(1, cols.length);
+        }, 0);
+    }, [selectedItems, itemColors]);
 
     if (loading) {
         return (
@@ -87,7 +95,7 @@ export default function ClosetBuilder({
                 Tap What You Own
             </motion.h3>
             <p className={styles.subtitle}>
-                Scan by silhouette and tap the pieces in your closet — or auto-fill essentials to jump straight to outfits.
+                Tap your pieces below, then select all the color families you own for each item.
             </p>
 
             {/* Quick-Fill Essentials Bar */}
@@ -127,8 +135,7 @@ export default function ClosetBuilder({
             <div className={styles.grid}>
                 {filteredItems.map((item) => {
                     const owned = closetIds.has(item.id);
-                    const activeColorId = (itemColors?.[item.id] || [])[0];
-                    const activeColorHex = QUICK_COLORS.find((c) => c.id === activeColorId)?.hex;
+                    const selectedToneIds = itemColors?.[item.id] || [];
                     return (
                         <button
                             key={item.id}
@@ -150,12 +157,21 @@ export default function ClosetBuilder({
                                 )}
                             </div>
                             <span className={styles.itemName}>{item.name}</span>
-                            {activeColorHex && (
-                                <span
-                                    className={styles.itemColorDot}
-                                    style={{ backgroundColor: activeColorHex }}
-                                    title={`Color: ${activeColorId}`}
-                                />
+                            {selectedToneIds.length > 0 && (
+                                <span className={styles.itemColorStack} aria-label={`${selectedToneIds.length} colors selected`}>
+                                    {selectedToneIds.map((tid) => {
+                                        const tone = TONE_FAMILIES.find((t) => t.id === tid);
+                                        if (!tone) return null;
+                                        return (
+                                            <span
+                                                key={tid}
+                                                className={styles.itemColorDot}
+                                                style={{ backgroundColor: tone.hex }}
+                                                title={tone.label}
+                                            />
+                                        );
+                                    })}
+                                </span>
                             )}
                             <span className={styles.badge}>
                                 {owned ? <Check size={14} /> : <Plus size={14} />}
@@ -165,27 +181,50 @@ export default function ClosetBuilder({
                 })}
             </div>
 
-            {/* Optional Inline Color Strip for Selected Items */}
+            {/* Multi-Select 6 Universal Tone Families */}
             {selectedItems.length > 0 && onColorChange && (
                 <div className={styles.inlineColors}>
-                    <p className={styles.inlineColorsLabel}>Optional: Tap a color for your picked pieces</p>
+                    <div className={styles.toneHeaderRow}>
+                        <p className={styles.inlineColorsLabel}>
+                            Tap all color families you own per item (multi-select)
+                        </p>
+                        <p className={styles.toneLiveHint}>
+                            {activeToneInfo
+                                ? <><b>{activeToneInfo.label}</b> — {activeToneInfo.shades}</>
+                                : "Hover or tap any dot to preview its color family"}
+                        </p>
+                    </div>
                     <div className={styles.inlineColorsList}>
-                        {selectedItems.slice(0, 6).map((item) => {
-                            const selectedCol = (itemColors?.[item.id] || [])[0];
+                        {selectedItems.map((item) => {
+                            const selectedCols = itemColors?.[item.id] || [];
                             return (
                                 <div key={item.id} className={styles.inlineColorRow}>
-                                    <span className={styles.inlineColorName}>{item.name}</span>
+                                    <span className={styles.inlineColorName}>
+                                        {item.name}
+                                        {selectedCols.length > 1 && (
+                                            <em className={styles.multiBadge}>{selectedCols.length}</em>
+                                        )}
+                                    </span>
                                     <div className={styles.inlineSwatches}>
-                                        {QUICK_COLORS.map((c) => (
-                                            <button
-                                                key={c.id}
-                                                type="button"
-                                                title={c.label}
-                                                className={`${styles.miniSwatch} ${selectedCol === c.id ? styles.miniSwatchActive : ""}`}
-                                                style={{ backgroundColor: c.hex }}
-                                                onClick={() => onColorChange(item.id, c.id)}
-                                            />
-                                        ))}
+                                        {TONE_FAMILIES.map((tone) => {
+                                            const isSelected = selectedCols.includes(tone.id);
+                                            return (
+                                                <button
+                                                    key={tone.id}
+                                                    type="button"
+                                                    title={`${tone.label} (${tone.shades})`}
+                                                    aria-label={`${item.name} — ${tone.label}`}
+                                                    className={`${styles.miniSwatch} ${isSelected ? styles.miniSwatchActive : ""}`}
+                                                    style={{ backgroundColor: tone.hex }}
+                                                    onMouseEnter={() => setActiveToneInfo(tone)}
+                                                    onFocus={() => setActiveToneInfo(tone)}
+                                                    onClick={() => {
+                                                        setActiveToneInfo(tone);
+                                                        onColorChange(item.id, tone.id);
+                                                    }}
+                                                />
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             );
@@ -197,7 +236,7 @@ export default function ClosetBuilder({
             {/* Sticky Footer Action Bar */}
             <div className={styles.stickyFooter}>
                 <span className={styles.selectedCount}>
-                    {closetIds.size} {closetIds.size === 1 ? "piece" : "pieces"} in closet
+                    {totalPiecesCount} {totalPiecesCount === 1 ? "piece" : "pieces"} in closet
                 </span>
                 <motion.button
                     type="button"
@@ -206,7 +245,7 @@ export default function ClosetBuilder({
                     whileTap={{ scale: 0.97 }}
                     onClick={onDone}
                 >
-                    Choose Occasion ({closetIds.size}) →
+                    Choose Occasion ({totalPiecesCount}) →
                 </motion.button>
             </div>
         </div>

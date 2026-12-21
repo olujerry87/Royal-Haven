@@ -1,10 +1,11 @@
 /**
  * POST /api/wardrobe/recommend
- * Body: { wardrobe_id, weather, event, vibe, gender, itemColors, anchorItemId }
+ * Body: { wardrobe_id, weather, event, vibe, itemColors }
  *
- * Uses silent stylist logic behind the scenes (color harmony, proportion balance,
- * shoe pairing, climate layering) and outputs clean, jargon-free, ready-to-wear
- * outfit combinations + plain-English weather & styling guidance + Royal Haven CTAs.
+ * Generates 2–3 distinct, weather-safe, ready-to-wear outfit combinations
+ * strictly from the user's selected closet items & multi-select color tone families.
+ * Every "Why This Works" note and "How to Wear It" tip is 100% locked to the exact
+ * items rendered in that outfit's cards.
  */
 import { createClient } from "@supabase/supabase-js";
 import WooCommerceRestApi from "@woocommerce/woocommerce-rest-api";
@@ -22,10 +23,34 @@ const woo = new WooCommerceRestApi({
     queryStringAuth: true,
 });
 
+const TONE_LABELS = {
+    black_charcoal: "Black & Charcoal",
+    white_cream: "White & Cream",
+    earth_neutrals: "Earth & Neutrals",
+    blues_denim: "Blues & Denim",
+    warm_bold: "Warm & Bold",
+    cool_jewel: "Cool & Jewel",
+};
+
+function isSummerItem(item) {
+    const text = `${item.category || ""} ${item.name || ""}`.toLowerCase();
+    return /(muscle tank|tank top|singlet|camisole|bralette|bustier|crop top|cycling short|short|sandal|slide|flip|espadrille)/.test(text);
+}
+
+function isWarmWinterItem(item) {
+    const text = `${item.category || ""} ${item.name || ""}`.toLowerCase();
+    return /(overcoat|trench|parka|puffer|coat|wool|flannel|denim shirt|turtleneck|sweater|knit|hoodie|sweatshirt|boot|loafer|oxford)/.test(text);
+}
+
 function classifyItem(item) {
     const cat = (item.category || "").toLowerCase();
     const name = (item.name || "").toLowerCase();
     const text = `${cat} ${name}`;
+
+    // Check Dress/Oxford Shirts BEFORE Shoes
+    if (/oxford shirt|dress shirt|button-down|button down|denim shirt|flannel/.test(text)) {
+        return { role: "top", subType: "structured_top" };
+    }
 
     // Check Bottoms BEFORE Shoes so "Bootcut jeans" never matches /boot/
     if (
@@ -39,11 +64,6 @@ function classifyItem(item) {
         else if (/jogger|sweatpant|track|legging|short/.test(text)) bottomType = "casual_bottom";
 
         return { role: "bottom", subType: bottomType };
-    }
-
-    // Check Dress/Oxford Shirts BEFORE Shoes so "Oxford shirt" isn't matched by /oxford/
-    if (/oxford shirt|dress shirt|button-down/.test(text)) {
-        return { role: "top", subType: "fitted_top" };
     }
 
     // Shoes
@@ -83,7 +103,6 @@ function classifyItem(item) {
         return { role: "accessory", subType: "accent" };
     }
 
-    // Tops
     const isOversizedTop = /oversized|boxy|sweater|knit|tunic|sweatshirt/.test(text);
     return { role: "top", subType: isOversizedTop ? "big_top" : "fitted_top" };
 }
@@ -91,24 +110,24 @@ function classifyItem(item) {
 const OUTFIT_FORMULAS = {
     "minimalist+work": {
         name: "Sharp Office Edit",
-        preferredTop: ["button", "shirt", "blouse", "turtleneck", "tee"],
+        preferredTop: ["button", "oxford", "blouse", "turtleneck", "tee"],
         preferredBottom: ["slack", "trouser", "chino", "midi", "skirt"],
         preferredLayer: ["blazer", "overcoat", "trench", "cardigan"],
         preferredShoe: ["loafer", "heel", "pump", "oxford", "ankle"],
     },
     "minimalist+event": {
         name: "Modern Evening Edit",
-        preferredTop: ["satin", "silk", "blouse", "turtleneck", "dress"],
-        preferredBottom: ["trouser", "palazzo", "midi", "skirt", "slack"],
+        preferredTop: ["satin", "silk", "blouse", "turtleneck", "denim shirt", "button"],
+        preferredBottom: ["trouser", "chino", "palazzo", "midi", "skirt", "slack"],
         preferredLayer: ["overcoat", "blazer", "coat", "jacket"],
         preferredShoe: ["heel", "pump", "stiletto", "loafer", "boot"],
     },
     "minimalist+casual": {
         name: "Effortless Everyday",
-        preferredTop: ["tee", "shirt", "knit", "sweater"],
+        preferredTop: ["tee", "shirt", "knit", "sweater", "flannel"],
         preferredBottom: ["jean", "chino", "skirt", "trouser"],
         preferredLayer: ["cardigan", "jacket", "overcoat", "blazer"],
-        preferredShoe: ["loafer", "sneaker", "flat"],
+        preferredShoe: ["loafer", "sneaker", "flat", "boot"],
     },
     "minimalist+date": {
         name: "Soft & Polished",
@@ -119,57 +138,57 @@ const OUTFIT_FORMULAS = {
     },
     "street+work": {
         name: "Creative Studio",
-        preferredTop: ["tee", "turtleneck", "shirt"],
-        preferredBottom: ["wide", "trouser", "cargo", "jean"],
+        preferredTop: ["tee", "turtleneck", "shirt", "denim"],
+        preferredBottom: ["wide", "trouser", "chino", "cargo", "jean"],
         preferredLayer: ["blazer", "jacket", "overcoat"],
         preferredShoe: ["sneaker", "loafer", "boot"],
     },
     "street+event": {
         name: "Modern Heritage",
-        preferredTop: ["crop", "graphic", "blouse", "bodysuit", "shirt"],
-        preferredBottom: ["wide", "cargo", "skirt", "palazzo", "chino"],
+        preferredTop: ["blouse", "denim shirt", "button", "turtleneck", "shirt"],
+        preferredBottom: ["chino", "wide", "cargo", "skirt", "palazzo"],
         preferredLayer: ["overcoat", "jacket", "blazer", "coat"],
-        preferredShoe: ["boot", "heel", "loafer", "sneaker"],
+        preferredShoe: ["loafer", "boot", "heel", "sneaker"],
     },
     "street+casual": {
         name: "Elevated Street",
-        preferredTop: ["tee", "hoodie", "crop", "sweatshirt"],
-        preferredBottom: ["cargo", "baggy", "jean", "jogger", "skirt"],
+        preferredTop: ["tee", "hoodie", "flannel", "denim", "sweatshirt"],
+        preferredBottom: ["cargo", "baggy", "jean", "jogger", "chino"],
         preferredLayer: ["jacket", "hoodie", "overcoat"],
-        preferredShoe: ["sneaker", "boot"],
+        preferredShoe: ["sneaker", "boot", "loafer"],
     },
     "street+date": {
         name: "After-Hours Edge",
-        preferredTop: ["satin", "crop", "bodysuit", "tee"],
-        preferredBottom: ["jean", "skirt", "trouser", "cargo"],
+        preferredTop: ["satin", "denim", "button", "tee"],
+        preferredBottom: ["jean", "skirt", "trouser", "chino", "cargo"],
         preferredLayer: ["jacket", "blazer", "overcoat"],
-        preferredShoe: ["boot", "heel", "sneaker"],
+        preferredShoe: ["boot", "heel", "loafer", "sneaker"],
     },
     "formal+work": {
         name: "Executive Tailoring",
-        preferredTop: ["button", "dress shirt", "blouse", "turtleneck"],
+        preferredTop: ["button", "oxford", "dress shirt", "blouse", "turtleneck"],
         preferredBottom: ["slack", "trouser", "skirt", "chino"],
         preferredLayer: ["blazer", "suit", "overcoat", "trench"],
         preferredShoe: ["oxford", "loafer", "heel", "pump", "boot"],
     },
     "formal+event": {
         name: "Royal Occasion",
-        preferredTop: ["silk", "satin", "blouse", "button"],
-        preferredBottom: ["trouser", "skirt", "palazzo", "slack"],
+        preferredTop: ["silk", "satin", "blouse", "button", "oxford"],
+        preferredBottom: ["trouser", "skirt", "palazzo", "slack", "chino"],
         preferredLayer: ["overcoat", "blazer", "coat", "jacket"],
         preferredShoe: ["heel", "pump", "oxford", "loafer"],
     },
     "formal+casual": {
         name: "Weekend Tailored",
-        preferredTop: ["linen", "button", "polo", "knit"],
+        preferredTop: ["linen", "button", "oxford", "polo", "knit"],
         preferredBottom: ["chino", "jean", "skirt", "trouser"],
         preferredLayer: ["blazer", "cardigan", "overcoat"],
         preferredShoe: ["loafer", "mule", "sneaker"],
     },
     "formal+date": {
         name: "Classic Evening",
-        preferredTop: ["button", "satin", "blouse", "turtleneck"],
-        preferredBottom: ["jean", "trouser", "skirt"],
+        preferredTop: ["button", "oxford", "satin", "blouse", "turtleneck"],
+        preferredBottom: ["jean", "trouser", "chino", "skirt"],
         preferredLayer: ["blazer", "overcoat", "coat"],
         preferredShoe: ["heel", "loafer", "boot", "oxford"],
     },
@@ -177,20 +196,115 @@ const OUTFIT_FORMULAS = {
 
 const GYM_FORMULA = {
     name: "Active & Ready",
-    preferredTop: ["athletic", "tank", "tee", "crop"],
-    preferredBottom: ["legging", "short", "jogger", "track", "sweatpant"],
+    preferredTop: ["athletic", "moisture", "compression", "tee", "tank"],
+    preferredBottom: ["legging", "jogger", "track", "sweatpant", "short"],
     preferredLayer: ["hoodie", "sweatshirt", "jacket"],
     preferredShoe: ["sneaker", "runner", "trainer"],
 };
 
-function pickBestByKeywords(candidates, keywords = [], excludeIds = new Set()) {
-    const pool = candidates.filter((c) => !excludeIds.has(c.id));
+function expandWithColors(items, itemColors) {
+    const expanded = [];
+    items.forEach((item) => {
+        const cols = itemColors[item.id] || [];
+        if (cols.length === 0) {
+            expanded.push({ ...item, variantKey: `${item.id}`, colorId: null, colorLabel: null });
+        } else {
+            cols.forEach((cId) => {
+                expanded.push({
+                    ...item,
+                    variantKey: `${item.id}:${cId}`,
+                    colorId: cId,
+                    colorLabel: TONE_LABELS[cId] || cId,
+                });
+            });
+        }
+    });
+    return expanded;
+}
+
+function pickCandidate(pool, keywords = [], usedVariantKeys = new Set(), preferWarm = false) {
     if (!pool.length) return null;
+
+    // Sort pool: unused variants first, then warm items if cold
+    const sorted = [...pool].sort((a, b) => {
+        const aUsed = usedVariantKeys.has(a.variantKey) ? 1 : 0;
+        const bUsed = usedVariantKeys.has(b.variantKey) ? 1 : 0;
+        if (aUsed !== bUsed) return aUsed - bUsed;
+
+        if (preferWarm) {
+            const aWarm = isWarmWinterItem(a) ? 0 : 1;
+            const bWarm = isWarmWinterItem(b) ? 0 : 1;
+            if (aWarm !== bWarm) return aWarm - bWarm;
+        }
+        return 0;
+    });
+
+    // Prefer keyword match among unused items first
+    const unused = sorted.filter((c) => !usedVariantKeys.has(c.variantKey));
+    const searchPool = unused.length > 0 ? unused : sorted;
+
     for (const kw of keywords) {
-        const hit = pool.find((c) => `${c.name} ${c.category}`.toLowerCase().includes(kw));
+        const hit = searchPool.find((c) => `${c.name} ${c.category}`.toLowerCase().includes(kw));
         if (hit) return hit;
     }
-    return pool[0];
+    return searchPool[0];
+}
+
+function formatPieceName(item) {
+    const name = item.name.toLowerCase();
+    return item.colorLabel ? `${item.colorLabel.toLowerCase()} ${name}` : name;
+}
+
+// Strictly locked to the exact items in THIS outfit — never mentions anything not in `items`
+function buildItemLockedCopy(items, weather, event, vibe) {
+    const temp = weather.feels_like ?? weather.temp ?? 18;
+    const occasionWord = event === "event" ? "special event" : event === "gym" ? "active session" : event;
+    const vibeLabel = vibe === "street" ? "street-heritage" : vibe === "formal" ? "tailored" : "clean minimal";
+
+    const top = items.find((i) => i._meta.role === "top");
+    const bottom = items.find((i) => i._meta.role === "bottom");
+    const shoe = items.find((i) => i._meta.role === "shoes");
+    const layer = items.find((i) => i._meta.role === "layer");
+    const acc = items.find((i) => i._meta.role === "accessory");
+    const full = items.find((i) => i._meta.role === "full");
+
+    // 1. "Why This Works" 1-2 sentence punchy summary
+    let whyItWorks = "";
+    if (full && layer && shoe) {
+        whyItWorks = `Your ${formatPieceName(full)} layered under the ${formatPieceName(layer)} keeps you comfortable for ${temp}°C weather, while the ${formatPieceName(shoe)} ground the ${vibeLabel} look for your ${occasionWord}.`;
+    } else if (top && bottom && layer && shoe) {
+        whyItWorks = `The ${formatPieceName(top)} and ${formatPieceName(layer)} lock in comfort for ${temp}°C weather, while the ${formatPieceName(bottom)} and ${formatPieceName(shoe)} keep your silhouette sharp for a ${occasionWord}.`;
+    } else if (top && bottom && shoe) {
+        whyItWorks = `Pairing your ${formatPieceName(top)} with ${formatPieceName(bottom)} and ${formatPieceName(shoe)} delivers an effortless ${vibeLabel} look calibrated for ${temp}°C ${occasionWord} plans.`;
+    } else {
+        const names = items.map(formatPieceName).join(", ");
+        whyItWorks = `This ${names} combination is tailored to your ${temp}°C forecast and ${occasionWord} plans.`;
+    }
+
+    // 2. 100% item-locked "How to Wear It" bullets
+    const howToWear = [];
+    if (top && bottom) {
+        if (top._meta.subType === "big_top" && bottom._meta.subType !== "wide_bottom") {
+            howToWear.push(`Tuck just the front center of your ${formatPieceName(top)} into your ${formatPieceName(bottom)} to define your waist without adding bulk.`);
+        } else if (event === "work" || event === "event") {
+            howToWear.push(`Wear your ${formatPieceName(top)} tucked cleanly into your ${formatPieceName(bottom)} for a sharp, intentional line.`);
+        } else {
+            howToWear.push(`Pair your ${formatPieceName(top)} with your ${formatPieceName(bottom)} for clean, balanced proportions.`);
+        }
+    }
+    if (top && shoe) {
+        howToWear.push(`Tie the outfit together by matching the mood of your ${formatPieceName(top)} with your ${formatPieceName(shoe)}.`);
+    } else if (bottom && shoe) {
+        howToWear.push(`Anchor your ${formatPieceName(bottom)} cleanly with your ${formatPieceName(shoe)}.`);
+    }
+    if (layer) {
+        howToWear.push(`Finish with your ${formatPieceName(layer)} on top${temp < 10 ? " to lock in warmth" : " for effortless structure"}.`);
+    }
+    if (acc) {
+        howToWear.push(`Complete the look with your ${formatPieceName(acc)} as the signature finishing detail.`);
+    }
+
+    return { whyItWorks, howToWear };
 }
 
 function buildWeatherGuidance(weather) {
@@ -199,74 +313,40 @@ function buildWeatherGuidance(weather) {
     const cond = weather.condition || "clear";
     const swing = weather.temp_max != null && weather.temp_min != null ? weather.temp_max - weather.temp_min : 0;
 
-    if (cond === "snow" || feels <= 4) {
+    if (cond === "snow" || feels < 5) {
         return {
             badge: "Winter Layering",
-            text: `It feels like ${feels}°C (${weather.conditionLabel?.toLowerCase() || "cold"}). Top your look with a warm overcoat or puffer, wear closed-toe boots or loafers, and add a light thermal layer underneath.`,
+            text: `It feels like ${feels}°C (${weather.conditionLabel?.toLowerCase() || "cold"}). Summer tanks and shorts are filtered out — wear closed-toe shoes, a warm coat or knit layer, and a light thermal base underneath.`,
         };
     }
     if (cond === "rain") {
         return {
             badge: "Rain-Ready",
-            text: `Wet weather in the forecast (${temp}°C). Swap delicate shoes for leather boots or loafers, add a trench or water-resistant jacket, and pack an umbrella.`,
+            text: `Wet weather in the forecast (${temp}°C). Stick to closed leather footwear, top with a coat or jacket, and pack an umbrella.`,
         };
     }
     if (feels < 14) {
         return {
             badge: "Cool Weather Layer",
-            text: `At ${temp}°C (feels like ${feels}°C), add a structured blazer, cardigan, or light coat you can easily take off indoors.`,
+            text: `At ${temp}°C (feels like ${feels}°C), add a blazer, cardigan, or light coat you can easily layer indoors and out.`,
         };
     }
     if (swing >= 8) {
         return {
             badge: "Day-to-Night Layer",
-            text: `Temperatures swing from ${weather.temp_min}°C to ${weather.temp_max}°C today — bring a light blazer or jacket for the cooler hours.`,
+            text: `Temperatures swing from ${weather.temp_min}°C to ${weather.temp_max}°C today — bring a removable jacket or blazer for the cooler hours.`,
         };
     }
     if (temp >= 23 && cond === "clear") {
         return {
             badge: "Warm & Sunny",
-            text: `It's ${temp}°C and sunny — keep layers minimal, choose breathable cotton or linen, and don't forget your sunglasses.`,
+            text: `It's ${temp}°C and sunny — keep layers light, choose breathable fabrics, and pack sunglasses.`,
         };
     }
     return {
         badge: "Comfortable Climate",
         text: `Mild ${temp}°C weather (${weather.conditionLabel?.toLowerCase() || "clear"}) — light layering keeps you comfortable all day.`,
     };
-}
-
-function buildPlainHowToWear(items, weather, event) {
-    const tips = [];
-    const top = items.find((i) => i._meta.role === "top");
-    const bottom = items.find((i) => i._meta.role === "bottom");
-    const shoe = items.find((i) => i._meta.role === "shoes");
-    const layer = items.find((i) => i._meta.role === "layer");
-
-    if (top && bottom) {
-        if (top._meta.subType === "big_top" && bottom._meta.subType !== "wide_bottom") {
-            tips.push(`Tuck just the front center of your ${top.name.toLowerCase()} into your ${bottom.name.toLowerCase()} for an effortless, tailored waistline.`);
-        } else if (event === "work" || event === "event") {
-            tips.push(`Wear your ${top.name.toLowerCase()} tucked cleanly into your ${bottom.name.toLowerCase()} and finish with a slim belt.`);
-        } else {
-            tips.push(`Pair your ${top.name.toLowerCase()} with your ${bottom.name.toLowerCase()} for clean, balanced proportions.`);
-        }
-    }
-
-    if (bottom?._meta.subType === "wide_bottom" && shoe) {
-        tips.push(`Your ${shoe.name.toLowerCase()} keeps the wide-leg hem looking long and sharp.`);
-    } else if (bottom?._meta.subType === "midi_skirt" && shoe) {
-        tips.push(`Pairing a skirt with ${shoe.name.toLowerCase()} creates a clean, elongated line.`);
-    } else if (top && shoe) {
-        tips.push(`Tie the look together by echoing the tone of your ${top.name.toLowerCase()} in your ${shoe.name.toLowerCase()} or bag.`);
-    }
-
-    if (layer) {
-        tips.push(`Throw on your ${layer.name.toLowerCase()} as your finishing layer to pull the whole outfit together.`);
-    } else if ((weather.feels_like ?? weather.temp ?? 18) < 15) {
-        tips.push(`Add a blazer, cardigan, or overcoat to stay warm and give the outfit extra polish.`);
-    }
-
-    return tips;
 }
 
 function buildEcosystemCurations({ event, weather, missingRole }) {
@@ -369,6 +449,7 @@ export async function POST(request) {
         }
 
         const effectiveTemp = weather.feels_like ?? weather.temp ?? 18;
+        const isFreezingOrCold = effectiveTemp < 5;
         const tempSwing = weather.temp_max != null && weather.temp_min != null ? weather.temp_max - weather.temp_min : 0;
         const needsLayer = effectiveTemp < 16 || weather.condition === "rain" || weather.condition === "snow" || tempSwing >= 8;
 
@@ -385,43 +466,78 @@ export async function POST(request) {
         const userItems = (data || []).map((r) => r.item_templates).filter(Boolean);
         const classified = userItems.map((item) => ({ ...item, _meta: classifyItem(item) }));
 
-        const tops = classified.filter((i) => i._meta.role === "top");
-        const bottoms = classified.filter((i) => i._meta.role === "bottom");
-        const shoes = classified.filter((i) => i._meta.role === "shoes");
-        const layers = classified.filter((i) => i._meta.role === "layer");
-        const fullPieces = classified.filter((i) => i._meta.role === "full");
-        const accessories = classified.filter((i) => i._meta.role === "accessory");
+        // Weather guardrail: in freezing/cold weather (< 5°C), filter out summer items per role if non-summer items exist
+        const filterForWeather = (arr) => {
+            if (!isFreezingOrCold) return arr;
+            const coldSafe = arr.filter((i) => !isSummerItem(i));
+            return coldSafe.length > 0 ? coldSafe : arr;
+        };
 
-        // Primary Outfit
-        const primaryItems = [];
-        const top1 = pickBestByKeywords(tops, formula.preferredTop);
-        const bot1 = pickBestByKeywords(bottoms, formula.preferredBottom);
-        const shoe1 = pickBestByKeywords(shoes, formula.preferredShoe);
-        const layer1 = (needsLayer || event === "work" || event === "event")
-            ? pickBestByKeywords(layers, effectiveTemp < 8 ? ["overcoat", "coat", "trench", "puffer", ...formula.preferredLayer] : formula.preferredLayer)
-            : null;
+        const tops = expandWithColors(filterForWeather(classified.filter((i) => i._meta.role === "top")), itemColors);
+        const bottoms = expandWithColors(filterForWeather(classified.filter((i) => i._meta.role === "bottom")), itemColors);
+        const shoes = expandWithColors(filterForWeather(classified.filter((i) => i._meta.role === "shoes")), itemColors);
+        const layers = expandWithColors(classified.filter((i) => i._meta.role === "layer"), itemColors);
+        const fullPieces = expandWithColors(filterForWeather(classified.filter((i) => i._meta.role === "full")), itemColors);
+        const accessories = expandWithColors(classified.filter((i) => i._meta.role === "accessory"), itemColors);
 
-        if (top1) primaryItems.push(top1);
-        else if (fullPieces[0]) primaryItems.push(fullPieces[0]);
-        if (bot1 && !primaryItems.some((i) => i._meta.role === "full")) primaryItems.push(bot1);
-        if (shoe1) primaryItems.push(shoe1);
-        if (layer1) primaryItems.push(layer1);
-        if (accessories[0]) primaryItems.push(accessories[0]);
+        const usedVariantKeys = new Set();
+        const outfits = [];
+        const headerTags = [
+            isFreezingOrCold ? "BEST FOR COLD WEATHER" : "BEST FOR THE WEATHER",
+            `${event.toUpperCase()} READY`,
+            "EFFORTLESS ROTATION",
+        ];
 
-        if (primaryItems.length === 0 && classified.length > 0) {
-            primaryItems.push(...classified.slice(0, 3));
+        const layerKeywords = effectiveTemp < 8
+            ? ["overcoat", "coat", "trench", "puffer", ...formula.preferredLayer]
+            : formula.preferredLayer;
+
+        // Build up to 3 distinct outfit combinations
+        for (let idx = 0; idx < 3; idx++) {
+            const combo = [];
+            const t = pickCandidate(tops, formula.preferredTop, usedVariantKeys, isFreezingOrCold);
+            const b = pickCandidate(bottoms, formula.preferredBottom, usedVariantKeys, isFreezingOrCold);
+            const s = pickCandidate(shoes, formula.preferredShoe, usedVariantKeys, isFreezingOrCold);
+            const l = (needsLayer || event === "work" || event === "event")
+                ? pickCandidate(layers, layerKeywords, usedVariantKeys, isFreezingOrCold)
+                : null;
+            const a = idx === 0 && accessories.length > 0 ? accessories[0] : pickCandidate(accessories, [], usedVariantKeys);
+
+            if (t) combo.push(t);
+            else if (fullPieces.length > 0) combo.push(pickCandidate(fullPieces, [], usedVariantKeys, isFreezingOrCold));
+            if (b && !combo.some((i) => i._meta.role === "full")) combo.push(b);
+            if (s) combo.push(s);
+            if (l) combo.push(l);
+            if (a && idx !== 1) combo.push(a);
+
+            if (combo.length === 0) break;
+
+            const sig = combo.map((c) => c.variantKey).sort().join("|");
+            const isDuplicate = outfits.some((o) => o._sig === sig);
+
+            if (!isDuplicate) {
+                combo.forEach((c) => usedVariantKeys.add(c.variantKey));
+                const { whyItWorks, howToWear } = buildItemLockedCopy(combo, weather, event, vibe);
+                outfits.push({
+                    _sig: sig,
+                    tag: headerTags[idx] || "STYLED OPTION",
+                    items: combo.map(({ _meta, variantKey, ...rest }) => rest),
+                    whyItWorks,
+                    howToWear,
+                });
+            }
         }
 
-        // Alternate Outfit Combo (if user owns extra pieces!)
-        const usedIds = new Set(primaryItems.map((i) => i.id));
-        const altTop = pickBestByKeywords(tops, formula.preferredTop, usedIds) || top1;
-        const altBot = pickBestByKeywords(bottoms, formula.preferredBottom, usedIds) || bot1;
-        const altShoe = pickBestByKeywords(shoes, formula.preferredShoe, usedIds) || shoe1;
-        const altCandidate = [altTop, altBot, altShoe, layer1].filter(Boolean);
-        const hasDifferentAlt = altCandidate.some((i) => !usedIds.has(i.id)) && altCandidate.length >= 2;
+        // Format numbered headers now that we know total count (2–3)
+        const formattedOutfits = outfits.map(({ _sig, tag, ...rest }, idx) => ({
+            header: `OUTFIT ${idx + 1} OF ${outfits.length} • ${tag}`,
+            ...rest,
+        }));
 
+        const primaryCombo = outfits[0]?.items || [];
         const requiredRoles = needsLayer ? ["top", "bottom", "shoes", "layer"] : ["top", "bottom", "shoes"];
-        const missingRole = requiredRoles.find((r) => !primaryItems.some((i) => i._meta.role === r)) || null;
+        const primaryClassified = primaryCombo.map((i) => ({ ...i, _meta: classifyItem(i) }));
+        const missingRole = requiredRoles.find((r) => !primaryClassified.some((i) => i._meta.role === r)) || null;
         const missingCategoryMap = {
             layer: effectiveTemp < 10 ? "trenchcoat" : "blazer",
             shoes: event === "work" || event === "event" ? "loafers" : "sneakers",
@@ -445,18 +561,11 @@ export async function POST(request) {
             }
         }
 
-        const attachColor = (item) => {
-            const { _meta, ...rest } = item;
-            const cols = itemColors[item.id] || [];
-            return { ...rest, colorLabel: cols[0] ? cols[0].charAt(0).toUpperCase() + cols[0].slice(1) : null };
-        };
-
         return Response.json({
             formulaName: formula.name,
-            matchedItems: primaryItems.map(attachColor),
-            alternateItems: hasDifferentAlt ? altCandidate.map(attachColor) : [],
+            outfits: formattedOutfits,
+            matchedItems: primaryCombo,
             weatherGuidance: buildWeatherGuidance(weather),
-            howToWear: buildPlainHowToWear(primaryItems, weather, event),
             missingCategory,
             nudgeProduct,
             ecosystemCurations: buildEcosystemCurations({ event, weather, missingRole }),

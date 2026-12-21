@@ -13,16 +13,25 @@ const EVENTS = [
     { id: "gym", label: "Active" },
 ];
 
+const TONE_HEX = {
+    black_charcoal: "#1F2024",
+    white_cream: "#F4F1EA",
+    earth_neutrals: "#A67B5B",
+    blues_denim: "#2D5A88",
+    warm_bold: "#C83E37",
+    cool_jewel: "#3B7A57",
+};
+
 function OutfitCardsGrid({ items }) {
     return (
         <motion.div className={styles.outfitGrid} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {items.map((item, i) => (
                 <motion.div
-                    key={item.id}
+                    key={item.colorId ? `${item.id}-${item.colorId}` : `${item.id}-${i}`}
                     className={styles.outfitCard}
                     initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.06 }}
+                    transition={{ delay: i * 0.05 }}
                 >
                     <div className={styles.itemIcon}>
                         {item.image_url ? (
@@ -32,10 +41,16 @@ function OutfitCardsGrid({ items }) {
                             <WardrobeIcon category={item.category} name={item.name} size={32} color="#FAF9F6" />
                         )}
                     </div>
-                    <p className={styles.itemName}>
-                        {item.colorLabel ? `${item.colorLabel} ` : ""}
-                        {item.name}
-                    </p>
+                    <p className={styles.itemName}>{item.name}</p>
+                    {item.colorLabel && (
+                        <span className={styles.itemTonePill}>
+                            <span
+                                className={styles.itemToneDot}
+                                style={{ backgroundColor: TONE_HEX[item.colorId] || "#D4AF37" }}
+                            />
+                            {item.colorLabel}
+                        </span>
+                    )}
                 </motion.div>
             ))}
         </motion.div>
@@ -46,15 +61,21 @@ export default function OutfitResult({
     weather,
     event,
     onEventChange,
-    items,
-    alternateItems = [],
+    outfits = [],
+    items = [],
     loading,
     formulaName,
     weatherGuidance,
-    howToWear = [],
     onResetVibe,
     onStartOver,
 }) {
+    const displayOutfits =
+        outfits.length > 0
+            ? outfits
+            : items.length > 0
+            ? [{ header: "OUTFIT 1 OF 1 • TODAY'S LOOK", items, whyItWorks: null, howToWear: [] }]
+            : [];
+
     return (
         <div className={styles.container}>
             {/* Live Weather Panel */}
@@ -112,45 +133,18 @@ export default function OutfitResult({
             {/* Ready-to-Wear Look Title */}
             {formulaName && (
                 <div className={styles.formulaHeader}>
-                    <p className={styles.vibeLabel}>Today&apos;s Ready-to-Wear Look</p>
+                    <p className={styles.vibeLabel}>Today&apos;s Ready-to-Wear Looks</p>
                     <h3 className={styles.formulaTitle}>{formulaName}</h3>
                 </div>
-            )}
-
-            {/* Primary Outfit Combination */}
-            {loading ? (
-                <div className={styles.loading}>
-                    <Loader2 className={styles.spinner} size={28} />
-                    <p>Putting your outfit together...</p>
-                </div>
-            ) : items.length === 0 ? (
-                <div className={styles.empty}>
-                    <p>No pieces matched in your closet yet.</p>
-                    <p style={{ opacity: 0.6, fontSize: "0.85rem" }}>
-                        Add a few tops, bottoms, and shoes — or shop the curated picks below.
-                    </p>
-                </div>
-            ) : (
-                <>
-                    <OutfitCardsGrid items={items} />
-
-                    {/* Alternate Outfit Combo if available */}
-                    {alternateItems.length > 0 && (
-                        <div className={styles.altSection}>
-                            <p className={styles.altLabel}>Option 2 · Alternate Combo</p>
-                            <OutfitCardsGrid items={alternateItems} />
-                        </div>
-                    )}
-                </>
             )}
 
             {/* Weather-Driven Layering Callout */}
             {weatherGuidance && (
                 <motion.div
                     className={styles.reasoning}
+                    style={{ marginTop: 0, marginBottom: "1.75rem" }}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.15 }}
                 >
                     <p className={styles.reasoningLabel}>
                         <CloudSun size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
@@ -160,14 +154,43 @@ export default function OutfitResult({
                 </motion.div>
             )}
 
-            {/* Plain-English How to Wear It */}
-            {howToWear.length > 0 && (
-                <div className={styles.checklist}>
-                    <p className={styles.checklistLabel}>How to Wear It</p>
-                    {howToWear.map((tip, idx) => (
-                        <div key={idx} className={styles.checkItem}>
-                            <div className={styles.checkIcon}>✓</div>
-                            <p>{tip}</p>
+            {/* Outfit Suggestions (2–3 Distinct Combinations) */}
+            {loading ? (
+                <div className={styles.loading}>
+                    <Loader2 className={styles.spinner} size={28} />
+                    <p>Putting your outfits together...</p>
+                </div>
+            ) : displayOutfits.length === 0 ? (
+                <div className={styles.empty}>
+                    <p>No pieces matched in your closet yet.</p>
+                    <p style={{ opacity: 0.6, fontSize: "0.85rem" }}>
+                        Add a few tops, bottoms, and shoes — or shop the curated picks below.
+                    </p>
+                </div>
+            ) : (
+                <div className={styles.outfitsList}>
+                    {displayOutfits.map((outfit, idx) => (
+                        <div key={idx} className={styles.outfitBlock}>
+                            <p className={styles.outfitBlockHeader}>{outfit.header}</p>
+                            <OutfitCardsGrid items={outfit.items} />
+
+                            {outfit.whyItWorks && (
+                                <p className={styles.whyItWorks}>
+                                    <b>Why This Works:</b> {outfit.whyItWorks}
+                                </p>
+                            )}
+
+                            {outfit.howToWear && outfit.howToWear.length > 0 && (
+                                <div className={styles.checklist} style={{ marginTop: "1rem" }}>
+                                    <p className={styles.checklistLabel}>How to Wear It</p>
+                                    {outfit.howToWear.map((tip, tIdx) => (
+                                        <div key={tIdx} className={styles.checkItem}>
+                                            <div className={styles.checkIcon}>✓</div>
+                                            <p>{tip}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>
