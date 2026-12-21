@@ -41,6 +41,11 @@ function classifyItem(item) {
         return { role: "bottom", subType: bottomType };
     }
 
+    // Check Dress/Oxford Shirts BEFORE Shoes so "Oxford shirt" isn't matched by /oxford/
+    if (/oxford shirt|dress shirt|button-down/.test(text)) {
+        return { role: "top", subType: "fitted_top" };
+    }
+
     // Shoes
     if (
         cat === "shoes" ||

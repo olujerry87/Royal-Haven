@@ -26,6 +26,9 @@ function resolveIconType(category = "", name = "") {
     if (/jean|denim/.test(text) && !/shirt|jacket/.test(text)) return "jeans";
     if (/chino|slack|trouser|pant|culotte|palazzo|cargo/.test(text) || ["trousers", "jeans"].includes(category)) return "trousers";
 
+    // Tops with specific multi-word terms checked before Footwear (so "Oxford shirt" != oxford shoe)
+    if (/oxford shirt|dress shirt|button|denim shirt|flannel/.test(text)) return "dress_shirt";
+
     // Footwear
     if (/sneaker|trainer|runner/.test(text)) return "sneakers";
     if (/stiletto|pump|heel|mule/.test(text)) return "heels";
