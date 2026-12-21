@@ -3,25 +3,22 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import IdentityPicker from "./IdentityPicker";
-import VibeCheck from "./VibeCheck";
 import ClosetBuilder from "./ClosetBuilder";
-import ColorPicker from "./ColorPicker";
 import ContextPicker from "./ContextPicker";
 import OutfitResult from "./OutfitResult";
 import NudgeCard from "./NudgeCard";
 import styles from "./WardrobeWidget.module.css";
 
-// Generate or retrieve anonymous wardrobe UUID with fallback
 function getWardrobeId() {
     if (typeof window === "undefined") return null;
     let id = localStorage.getItem("wardrobe_id");
     if (!id) {
         try {
             id = crypto.randomUUID();
-        } catch (e) {
-            // Fallback for older browsers
-            id = 'xxxx-xxxx-4xxx-yxxx-xxxx'.replace(/[xy]/g, function(c) {
-                var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+        } catch {
+            id = "xxxx-xxxx-4xxx-yxxx-xxxx".replace(/[xy]/g, (c) => {
+                const r = (Math.random() * 16) | 0;
+                const v = c === "x" ? r : (r & 0x3) | 0x8;
                 return v.toString(16);
             });
         }
@@ -30,20 +27,20 @@ function getWardrobeId() {
     return id;
 }
 
-const SCREENS = ["identity", "vibe", "closet", "colors", "context", "outfit"];
+const SCREENS = ["profile", "closet", "context", "outfit"];
 
 const slide = {
-    initial: { opacity: 0, x: 30 },
+    initial: { opacity: 0, x: 24 },
     animate: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: -30 },
-    transition: { duration: 0.35 },
+    exit: { opacity: 0, x: -24 },
+    transition: { duration: 0.28 },
 };
 
 export default function WardrobeWidget() {
-    const [screen, setScreen] = useState("identity"); 
+    const [screen, setScreen] = useState("profile");
     const [wardrobeId, setWardrobeId] = useState(null);
-    const [gender, setGender] = useState(null); 
-    const [vibe, setVibe] = useState(null);
+    const [gender, setGender] = useState(null);
+    const [vibe, setVibe] = useState("minimalist");
     const [weather, setWeather] = useState(null);
     const [event, setEvent] = useState("casual");
     const [items, setItems] = useState([]);
@@ -52,7 +49,6 @@ export default function WardrobeWidget() {
     const [recommendation, setRecommendation] = useState(null);
     const [loading, setLoading] = useState(false);
     const [recLoading, setRecLoading] = useState(false);
-    const [cityInput, setCityInput] = useState("");
     const [cityLoading, setCityLoading] = useState(false);
     const [mounted, setMounted] = useState(false);
 
@@ -61,71 +57,35 @@ export default function WardrobeWidget() {
             const params = city
                 ? `city=${encodeURIComponent(city)}`
                 : `lat=${lat}&lon=${lon}`;
-            const res = await fetch(`/api/wardrobe/weather?${params}`);
+            const res = await fetch(`/api/wardrobe/weather?${params}`, { cache: "no-store" });
             const data = await res.json();
             setWeather(data);
             return data;
         } catch {
-            const fallback = { temp: 18, condition: "clear", conditionLabel: "Clear Skies", emoji: "☀️", cityName: "Ottawa, Canada" };
+            const fallback = { temp: 2, feels_like: -1, temp_max: 3, temp_min: -3, condition: "cloudy", conditionLabel: "Cloudy", emoji: "☁️", cityName: "Ottawa, Canada" };
             setWeather(fallback);
             return fallback;
         }
     };
 
-    // Init wardrobe ID + fetch weather on mount
     useEffect(() => {
         const id = getWardrobeId();
         setWardrobeId(id);
-
-        // Default to Ottawa, Canada (avoids Permissions-Policy geolocation violation in browsers)
-        // Users can switch to any city in ContextPicker.
         fetchWeather(null, null, "Ottawa");
         setMounted(true);
     }, []);
 
-    if (!mounted) return <div className={styles.loadingWidget}>Loading Digital Closet...</div>;
+    if (!mounted) return <div className={styles.loadingWidget}>Loading Your Stylist...</div>;
 
-    const handleCitySearch = async (e) => {
-        e.preventDefault();
-        if (!cityInput.trim()) return;
-        setCityLoading(true);
-        const newWeather = await fetchWeather(null, null, cityInput.trim());
-        setCityInput("");
-        setCityLoading(false);
-        // Re-fetch recommendation with new weather
-        if (screen === "outfit" && wardrobeId) {
-            fetchRecommendation(event, newWeather);
-        }
-    };
-
-    const handleIdentitySelect = (selectedGender) => {
-        setGender(selectedGender);
-        localStorage.setItem("wardrobe_gender", selectedGender);
-        setScreen("vibe");
-        
-        // Fetch items now that we have gender focus
-        const storedId = localStorage.getItem("wardrobe_id") || getWardrobeId();
-        setWardrobeId(storedId);
-        fetchItems(storedId, selectedGender);
-    };
-
-    // Updated fetchItems to handle gender filtering locally or via API
     const fetchItems = async (id, filterGender) => {
         setLoading(true);
         try {
             const res = await fetch(`/api/wardrobe/init?wardrobe_id=${id}`);
             const data = await res.json();
-            
-            console.log(`[Wardrobe] Fetched ${data.templates?.length} items. Filtering for: ${filterGender}`);
-            
-            // Filter templates based on gender focus (using weather_tags array proxy)
-            const filtered = data.templates?.filter(item => {
+            const filtered = data.templates?.filter((item) => {
                 const tags = item.weather_tags || [];
-                const match = tags.includes('unisex') || tags.includes(filterGender);
-                return match;
+                return tags.includes("unisex") || tags.includes(filterGender);
             }) || [];
-            
-            console.log(`[Wardrobe] Done. Showing ${filtered.length} items.`);
             setItems(filtered);
             setClosetIds(new Set(data.closetIds || []));
         } catch (err) {
@@ -135,38 +95,18 @@ export default function WardrobeWidget() {
         }
     };
 
-    const handleResetVibe = () => {
-        localStorage.removeItem("wardrobe_vibe");
-        setVibe(null);
-        setRecommendation(null);
-        setScreen("vibe");
-    };
+    const handleProfileComplete = (selectedGender, selectedVibe) => {
+        setGender(selectedGender);
+        setVibe(selectedVibe);
+        localStorage.setItem("wardrobe_gender", selectedGender);
+        localStorage.setItem("wardrobe_vibe", selectedVibe);
 
-    const handleStartOver = () => {
-        localStorage.removeItem("wardrobe_gender");
-        localStorage.removeItem("wardrobe_vibe");
-        localStorage.removeItem("wardrobe_id"); // Force unique ID if starting fresh
-        setGender(null);
-        setVibe(null);
-        setWardrobeId(null);
-        setRecommendation(null);
-        setItems([]);
-        setClosetIds(new Set());
-        setItemColors({});
-        setScreen("identity");
-        
-        // Regenerate ID immediately
-        const newId = getWardrobeId();
-        setWardrobeId(newId);
-    };
-
-    const handleVibeSelect = (v) => {
-        setVibe(v);
-        localStorage.setItem("wardrobe_vibe", v);
+        const storedId = localStorage.getItem("wardrobe_id") || getWardrobeId();
+        setWardrobeId(storedId);
         setScreen("closet");
+        fetchItems(storedId, selectedGender);
     };
 
-    // Toggle item in closet
     const handleToggle = async (templateId, currentlyOwned) => {
         const action = currentlyOwned ? "remove" : "add";
         setClosetIds((prev) => {
@@ -181,35 +121,49 @@ export default function WardrobeWidget() {
         });
     };
 
-    // Step 2: Done with closet → go to color picker
-    const handleClosetDone = () => {
-        setScreen("colors");
-    };
+    // 1-click Starter Essentials fill to eliminate decision fatigue
+    const handleQuickFill = async () => {
+        if (!items.length || !wardrobeId) return;
+        const pickMatches = (regex, count) =>
+            items.filter((i) => regex.test(`${i.category} ${i.name}`.toLowerCase())).slice(0, count);
 
-    // Step 3: Color picker done → go to context
-    const handleColorsDone = () => {
-        setScreen("context");
+        const starter = [
+            ...pickMatches(/tee|shirt|blouse|turtleneck/, 2),
+            ...pickMatches(/jean|chino|slack|trouser|skirt/, 2),
+            ...pickMatches(/blazer|overcoat|coat|jacket|hoodie/, 1),
+            ...pickMatches(/loafer|sneaker|boot|heel/, 2),
+        ];
+
+        const uniqueStarter = [...new Map(starter.map((i) => [i.id, i])).values()];
+        const toAdd = uniqueStarter.filter((i) => !closetIds.has(i.id));
+
+        setClosetIds((prev) => {
+            const next = new Set(prev);
+            uniqueStarter.forEach((i) => next.add(i.id));
+            return next;
+        });
+
+        await Promise.all(
+            toAdd.map((item) =>
+                fetch("/api/wardrobe/closet", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ wardrobe_id: wardrobeId, template_id: item.id, action: "add" }),
+                })
+            )
+        );
     };
 
     const handleColorChange = (itemId, colorId) => {
-        setItemColors(prev => {
-            const currentColors = prev[itemId] || [];
-            if (currentColors.includes(colorId)) {
-                return { ...prev, [itemId]: currentColors.filter(c => c !== colorId) };
-            } else {
-                return { ...prev, [itemId]: [...currentColors, colorId] };
+        setItemColors((prev) => {
+            const current = prev[itemId] || [];
+            if (current.includes(colorId)) {
+                return { ...prev, [itemId]: [] };
             }
+            return { ...prev, [itemId]: [colorId] };
         });
     };
 
-    // Step 3: Context selected → get recommendation
-    const handleContextComplete = (selectedEvent) => {
-        setEvent(selectedEvent);
-        setScreen("outfit");
-        fetchRecommendation(selectedEvent);
-    };
-
-    // Fetch recommendation (re-runs when event changes too)
     const fetchRecommendation = async (overrideEvent = event, overrideWeather = weather) => {
         if (!overrideWeather || !wardrobeId) return;
         setRecLoading(true);
@@ -217,13 +171,13 @@ export default function WardrobeWidget() {
             const res = await fetch("/api/wardrobe/recommend", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ 
-                    wardrobe_id: wardrobeId, 
-                    weather: overrideWeather, 
+                body: JSON.stringify({
+                    wardrobe_id: wardrobeId,
+                    weather: overrideWeather,
                     event: overrideEvent,
-                    gender, // Pass gender focus
-                    vibe: vibe,
-                    itemColors
+                    gender,
+                    vibe,
+                    itemColors,
                 }),
             });
             const data = await res.json();
@@ -235,14 +189,48 @@ export default function WardrobeWidget() {
         }
     };
 
+    const handleCitySearch = async (city) => {
+        setCityLoading(true);
+        const newWeather = await fetchWeather(null, null, city);
+        setCityLoading(false);
+        if (screen === "outfit" && wardrobeId) {
+            fetchRecommendation(event, newWeather);
+        }
+    };
+
+    const handleContextComplete = (selectedEvent) => {
+        setEvent(selectedEvent);
+        setScreen("outfit");
+        fetchRecommendation(selectedEvent);
+    };
+
     const handleEventChange = (newEvent) => {
         setEvent(newEvent);
         fetchRecommendation(newEvent);
     };
 
+    const handleResetVibe = () => {
+        setRecommendation(null);
+        setScreen("profile");
+    };
+
+    const handleStartOver = () => {
+        localStorage.removeItem("wardrobe_gender");
+        localStorage.removeItem("wardrobe_vibe");
+        localStorage.removeItem("wardrobe_id");
+        setGender(null);
+        setVibe("minimalist");
+        setRecommendation(null);
+        setItems([]);
+        setClosetIds(new Set());
+        setItemColors({});
+        setScreen("profile");
+        setWardrobeId(getWardrobeId());
+    };
+
     return (
         <div className={styles.widget}>
-            {/* Step indicator */}
+            {/* Streamlined 4-Step Progress Indicator */}
             <div className={styles.steps}>
                 {SCREENS.map((s, i) => (
                     <span
@@ -253,15 +241,9 @@ export default function WardrobeWidget() {
             </div>
 
             <AnimatePresence mode="wait">
-                {screen === "identity" && (
-                    <motion.div key="identity" {...slide}>
-                        <IdentityPicker onSelect={handleIdentitySelect} />
-                    </motion.div>
-                )}
-
-                {screen === "vibe" && (
-                    <motion.div key="vibe" {...slide}>
-                        <VibeCheck onSelect={handleVibeSelect} />
+                {screen === "profile" && (
+                    <motion.div key="profile" {...slide}>
+                        <IdentityPicker onSelect={handleProfileComplete} />
                     </motion.div>
                 )}
 
@@ -270,31 +252,22 @@ export default function WardrobeWidget() {
                         <ClosetBuilder
                             items={items}
                             closetIds={closetIds}
-                            onToggle={handleToggle}
-                            onDone={handleClosetDone}
-                            loading={loading}
-                        />
-                    </motion.div>
-                )}
-
-                {screen === "colors" && (
-                    <motion.div key="colors" {...slide}>
-                        <ColorPicker
-                            items={items}
-                            closetIds={closetIds}
                             itemColors={itemColors}
-                            onChange={handleColorChange}
-                            onDone={handleColorsDone}
+                            onToggle={handleToggle}
+                            onColorChange={handleColorChange}
+                            onQuickFill={handleQuickFill}
+                            onDone={() => setScreen("context")}
+                            loading={loading}
                         />
                     </motion.div>
                 )}
 
                 {screen === "context" && (
                     <motion.div key="context" {...slide}>
-                        <ContextPicker 
+                        <ContextPicker
                             weather={weather}
                             onEventSelect={handleContextComplete}
-                            onCitySearch={(city) => fetchWeather(null, null, city)}
+                            onCitySearch={handleCitySearch}
                             loading={cityLoading}
                         />
                     </motion.div>
@@ -307,14 +280,10 @@ export default function WardrobeWidget() {
                             event={event}
                             onEventChange={handleEventChange}
                             items={recommendation?.matchedItems || []}
-                            reasoning={recommendation?.reasoning || null}
+                            alternateItems={recommendation?.alternateItems || []}
                             formulaName={recommendation?.formulaName || null}
-                            stylistAdvice={recommendation?.stylistAdvice || null}
-                            matchRate={recommendation?.matchRate || 0}
-                            balanceScore={recommendation?.balanceScore ?? null}
-                            capsuleStats={recommendation?.capsuleStats || null}
-                            stylingTips={recommendation?.stylingTips || []}
-                            colorPalette={recommendation?.colorPalette || null}
+                            weatherGuidance={recommendation?.weatherGuidance || null}
+                            howToWear={recommendation?.howToWear || []}
                             loading={recLoading}
                             onResetVibe={handleResetVibe}
                             onStartOver={handleStartOver}

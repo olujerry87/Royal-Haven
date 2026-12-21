@@ -1,100 +1,139 @@
 .container {
-    max-width: 600px;
+    max-width: 620px;
     margin: 0 auto;
-    padding: 2rem 0;
+    padding: 1rem 0;
     text-align: center;
 }
 
 .header {
-    margin-bottom: 3.5rem;
+    margin-bottom: 2rem;
 }
 
 .icon {
     color: var(--gold);
-    margin-bottom: 1rem;
+    margin-bottom: 0.75rem;
 }
 
 .header h2 {
     font-family: var(--font-heritage);
-    font-size: 2.2rem;
+    font-size: 2.1rem;
     color: var(--off-white);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
 }
 
 .header p {
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 1rem;
-    max-width: 400px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.95rem;
+    max-width: 420px;
     margin: 0 auto;
+}
+
+.sectionLabel {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    margin-bottom: 0.85rem;
+    font-weight: 600;
 }
 
 .selectionGrid {
     display: flex;
     justify-content: center;
-    gap: 2rem;
-    margin-bottom: 3rem;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
 }
 
 .optionCard {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 3rem 2rem;
-    width: 200px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 1.6rem 1.5rem;
+    width: 190px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.5rem;
+    gap: 0.9rem;
     color: var(--off-white);
-    transition: all 0.3s;
+    transition: all 0.25s ease;
 }
 
 .iconCircle {
-    width: 80px;
-    height: 80px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
-    background: rgba(212, 175, 55, 0.05);
+    background: rgba(212, 175, 55, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--gold);
-    transition: all 0.3s;
+    transition: all 0.25s ease;
 }
 
 .optionCard span {
     font-weight: 600;
-    letter-spacing: 1.5px;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
 }
 
 .optionCard:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.07);
 }
 
-.optionCard:hover .iconCircle {
-    background: var(--gold);
-    color: black;
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+.vibeGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
 }
 
-.footerNote {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.4);
-    letter-spacing: 0.5px;
+.vibeCard {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 1.1rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--off-white);
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-@media (max-width: 500px) {
+.vibeCard strong {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.vibeCard small {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.vibeCard:hover {
+    border-color: var(--gold);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.selectedCard {
+    border-color: var(--gold) !important;
+    background: rgba(212, 175, 55, 0.14) !important;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.18);
+}
+
+@media (max-width: 560px) {
     .selectionGrid {
-        flex-direction: column;
-        align-items: center;
-        gap: 1.5rem;
+        gap: 0.85rem;
     }
-    
+
     .optionCard {
-        width: 100%;
-        max-width: 280px;
-        padding: 2rem;
+        width: 48%;
+        padding: 1.25rem 0.75rem;
+    }
+
+    .vibeGrid {
+        grid-template-columns: 1fr;
     }
 }

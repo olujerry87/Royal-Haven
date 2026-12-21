@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Sparkles, Crown, ShoppingBag, Palette } from "lucide-react";
+import { Sparkles, Crown, ShoppingBag, Palette, ArrowRight } from "lucide-react";
 import styles from "./NudgeCard.module.css";
 
 export default function NudgeCard({ missingCategory, product, ecosystemCurations }) {
@@ -18,49 +18,56 @@ export default function NudgeCard({ missingCategory, product, ecosystemCurations
     const name = product?.name || (missingCategory ? missingCategory.replace(/_/g, " ") : "Wura Signature Piece");
     const slug = product?.slug || "";
 
-    const ADVICE_MAP = {
-        blazer: "A well-tailored blazer ties the silhouette together, giving you that Royal authority.",
-        trenchcoat: "The trench is the ultimate layering piece for weather shifts — functional yet sharp.",
-        loafers: "Switching to a loafer elevates straight-leg denim and trousers into an effortless daily uniform.",
-        dress_shoes: "A crisp pair of dress shoes anchors this executive formula.",
-        sneakers: "A clean minimalist sneaker keeps the look modern, grounded, and ready for movement.",
-        ankle_boots: "Boots add sleek structure and weather protection for cooler days.",
-        hoodie: "A structured layer adds street-heritage edge to your minimalist base.",
-    };
-
-    const advice = missingCategory
-        ? (ADVICE_MAP[missingCategory] || `Adding a quality ${missingCategory.replace(/_/g, " ")} completes the Third Piece balance.`)
-        : "Complete your look across the Royal Haven ecosystem — Wura pieces, Ewa glam, and Gele.";
+    const missingLabel = missingCategory ? missingCategory.replace(/_/g, " ") : null;
 
     return (
         <motion.div
             className={styles.nudge}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
+            transition={{ delay: 0.25 }}
         >
             <div className={styles.header}>
-                <p className={styles.tagline}>Complete Your Look · Royal Haven Ecosystem</p>
-                <h4 className={styles.advice}>&ldquo;{advice}&rdquo;</h4>
+                <p className={styles.tagline}>Elevate Your Look</p>
+                <h4 className={styles.advice}>
+                    {missingLabel
+                        ? `Missing a ${missingLabel}? Upgrade your rotation with Royal Haven.`
+                        : "Finish your outfit with Wura pieces, Ewa glam, and Gele."}
+                </h4>
+            </div>
+
+            {/* Primary Shopping CTA Banner */}
+            <div className={styles.primaryShopBanner}>
+                <div>
+                    <p className={styles.shopBannerTitle}>
+                        {missingLabel ? `Shop ${missingLabel}s & Tailored Layers` : "Explore the Wura Collection"}
+                    </p>
+                    <p className={styles.shopBannerSub}>
+                        Handcrafted indigenous fashion designed to mix effortlessly with your closet.
+                    </p>
+                </div>
+                <Link href="/shop" className={styles.primaryShopBtn}>
+                    <ShoppingBag size={16} /> Shop Wura Now <ArrowRight size={15} />
+                </Link>
             </div>
 
             {/* WooCommerce Product Match if available */}
             {product && (
                 <div className={styles.productSection}>
-                    <p className={styles.suggestionLabel}>Suggested Wura Piece:</p>
+                    <p className={styles.suggestionLabel}>Recommended Piece for This Look:</p>
                     <div className={styles.card}>
                         {img && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={img} alt={name} className={styles.productImg} />
                         )}
                         <div className={styles.info}>
-                            <p className={styles.category}>{missingCategory?.replace(/_/g, " ")}</p>
+                            <p className={styles.category}>{missingLabel}</p>
                             <h5 className={styles.productName}>{name}</h5>
                             {price && <p className={styles.price}>{price}</p>}
                         </div>
                         {slug && (
                             <Link href={`/shop/${slug}`} className={styles.miniCta}>
-                                View Item
+                                Shop Item
                             </Link>
                         )}
                     </div>
@@ -74,11 +81,11 @@ export default function NudgeCard({ missingCategory, product, ecosystemCurations
                         <div className={styles.ecoCard}>
                             <div className={styles.ecoTop}>
                                 <ShoppingBag size={16} className={styles.ecoIcon} />
-                                <span className={styles.ecoLabel}>Wura &amp; Accessories</span>
+                                <span className={styles.ecoLabel}>Wardrobe Upgrade</span>
                             </div>
                             <h5 className={styles.ecoTitle}>{ecosystemCurations.accessory.title}</h5>
                             <p className={styles.ecoDesc}>{ecosystemCurations.accessory.detail}</p>
-                            <Link href={ecosystemCurations.accessory.href} className={styles.ecoLink}>
+                            <Link href={ecosystemCurations.accessory.href} className={styles.ecoBtn}>
                                 {ecosystemCurations.accessory.cta} →
                             </Link>
                         </div>
@@ -92,7 +99,7 @@ export default function NudgeCard({ missingCategory, product, ecosystemCurations
                             </div>
                             <h5 className={styles.ecoTitle}>{ecosystemCurations.makeup.title}</h5>
                             <p className={styles.ecoDesc}>{ecosystemCurations.makeup.detail}</p>
-                            <Link href={ecosystemCurations.makeup.href} className={styles.ecoLink}>
+                            <Link href={ecosystemCurations.makeup.href} className={styles.ecoBtn}>
                                 {ecosystemCurations.makeup.cta} →
                             </Link>
                         </div>
@@ -106,7 +113,7 @@ export default function NudgeCard({ missingCategory, product, ecosystemCurations
                             </div>
                             <h5 className={styles.ecoTitle}>{ecosystemCurations.gele.title}</h5>
                             <p className={styles.ecoDesc}>{ecosystemCurations.gele.detail}</p>
-                            <Link href={ecosystemCurations.gele.href} className={styles.ecoLink}>
+                            <Link href={ecosystemCurations.gele.href} className={styles.ecoBtn}>
                                 {ecosystemCurations.gele.cta} →
                             </Link>
                         </div>

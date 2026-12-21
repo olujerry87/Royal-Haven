@@ -37,6 +37,11 @@ export default function ContextPicker({ weather, onEventSelect, onCitySearch, lo
                     <MapPin size={16} />
                     <span>{weather?.cityName || "Ottawa, Canada"}</span>
                 </div>
+                {weather?.cityNotFound && (
+                    <p style={{ fontSize: "0.75rem", color: "#F4C430", margin: 0 }}>
+                        Couldn&apos;t find that city — showing Ottawa, Canada instead.
+                    </p>
+                )}
                 <div className={styles.temp}>
                     <span className={styles.degree}>{weather?.temp ?? 18}°C</span>
                     <span className={styles.condition}>

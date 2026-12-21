@@ -56,6 +56,106 @@
     margin-left: 0.25rem;
 }
 
+.quickFillRow {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.quickFillBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: var(--gold);
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.quickFillBtn:hover {
+    background: var(--gold);
+    color: #0B0B0B;
+}
+
+.itemColorDot {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+}
+
+.inlineColors {
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    text-align: left;
+}
+
+.inlineColorsLabel {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin: 0 0 0.65rem;
+    text-align: center;
+}
+
+.inlineColorsList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.inlineColorRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.inlineColorName {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.85);
+    text-transform: capitalize;
+}
+
+.inlineSwatches {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.miniSwatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease;
+}
+
+.miniSwatch:hover {
+    transform: scale(1.15);
+}
+
+.miniSwatchActive {
+    border-color: var(--gold);
+    transform: scale(1.22);
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.6);
+}
+
 /* Search & Category Tabs */
 .controls {
     display: flex;

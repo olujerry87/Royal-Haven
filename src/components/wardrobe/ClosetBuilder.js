@@ -1,18 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Check, Search, Sparkles } from "lucide-react";
+import { Plus, Check, Search, Wand2 } from "lucide-react";
+import WardrobeIcon from "./WardrobeIcon";
 import styles from "./ClosetBuilder.module.css";
-
-const CATEGORY_EMOJIS = {
-    shirt: "👕", blouse: "👚", crop_top: "👚",
-    sweater: "🧶", athletic: "🎽",
-    trousers: "👖", jeans: "👖", shorts: "🩳",
-    skirt: "👗", jumpsuit: "🩱", suit: "👔",
-    dress: "👗", coat: "🧥", jacket: "🧥", blazer: "🧥",
-    hat: "🧢", shoes: "👟", accessory: "👜",
-    scarf: "🧣", underwear: "🩲", socks: "🧦",
-};
 
 function getItemGroup(category = "", name = "") {
     const text = `${category} ${name}`.toLowerCase();
@@ -28,69 +19,45 @@ function getItemGroup(category = "", name = "") {
     if (/(dress|gown|jumpsuit|romper|suit|tuxedo)/.test(text) || ["dress", "jumpsuit", "suit"].includes(category)) {
         return "full";
     }
-    if (/(belt|scarf|hat|cap|beanie|fedora|tie|bag|gele|jewelry|sock)/.test(text) || ["accessory", "hat", "scarf"].includes(category)) {
+    if (/(belt|scarf|hat|cap|beanie|fedora|tie|bag|gele|jewelry|sock|durag)/.test(text) || ["accessory", "hat", "scarf"].includes(category)) {
         return "accessories";
     }
     return "tops";
-}
-
-function getIcon(category, name) {
-    if (!name) return CATEGORY_EMOJIS[category] || "👕";
-    const lower = name.toLowerCase();
-
-    // Check bottoms BEFORE "boot" (fixes "Bootcut jeans" showing boot emoji)
-    if (/(jean|trouser|slack|chino|jogger|sweatpant|track pant|legging|palazzo|culotte)/.test(lower)) return "👖";
-    if (/short/.test(lower)) return "🩳";
-    if (/skirt/.test(lower)) return "👗";
-
-    if (/sneaker|trainer/.test(lower)) return "👟";
-    if (/sandal|slide|espadrille/.test(lower)) return "👡";
-    if (/loafer|oxford|brogue|monk/.test(lower)) return "👞";
-    if (/stiletto|pump|heel|mule/.test(lower)) return "👠";
-    if (/boot/.test(lower)) return "👢";
-
-    if (/beanie|trapper/.test(lower)) return "🧢";
-    if (/fedora|top hat|homburg/.test(lower)) return "🎩";
-    if (/baseball|snapback/.test(lower)) return "🧢";
-    if (/visor|sun hat/.test(lower)) return "👒";
-
-    if (/tie|cravat|ascot/.test(lower)) return "👔";
-    if (/scarf/.test(lower)) return "🧣";
-    if (/jumpsuit|romper|dungaree/.test(lower)) return "🩱";
-    if (/suit|tuxedo/.test(lower)) return "🕴️";
-    if (/blazer|coat|jacket|trench/.test(lower)) return "🧥";
-    if (/blouse|crop|camisole/.test(lower)) return "👚";
-
-    return CATEGORY_EMOJIS[category] || "👕";
 }
 
 const FILTER_TABS = [
     { id: "all", label: "All" },
     { id: "tops", label: "Tops" },
     { id: "bottoms", label: "Bottoms" },
-    { id: "outerwear", label: "Layers" },
+    { id: "outerwear", label: "Coats & Layers" },
     { id: "shoes", label: "Shoes" },
     { id: "full", label: "Dresses & Suits" },
-    { id: "accessories", label: "Accessories" },
+    { id: "accessories", label: "Headwear & Extras" },
 ];
 
-export default function ClosetBuilder({ items, closetIds, onToggle, onDone, loading }) {
+const QUICK_COLORS = [
+    { id: "black", hex: "#1A1A1A", label: "Black" },
+    { id: "white", hex: "#F5F5F5", label: "White" },
+    { id: "earth", hex: "#8B5A2B", label: "Brown/Camel" },
+    { id: "navy",  hex: "#1E3A5F", label: "Navy" },
+    { id: "grey",  hex: "#808080", label: "Grey" },
+    { id: "blue",  hex: "#64B5F6", label: "Ice Blue" },
+    { id: "red",   hex: "#D32F2F", label: "Red" },
+    { id: "green", hex: "#388E3C", label: "Green" },
+];
+
+export default function ClosetBuilder({
+    items,
+    closetIds,
+    itemColors,
+    onToggle,
+    onColorChange,
+    onQuickFill,
+    onDone,
+    loading,
+}) {
     const [activeTab, setActiveTab] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [copiedId, setCopiedId] = useState(null);
-
-    const capsuleStats = useMemo(() => {
-        let tops = 0, bottoms = 0, shoes = 0;
-        items.forEach((item) => {
-            if (!closetIds.has(item.id)) return;
-            const grp = getItemGroup(item.category, item.name);
-            if (grp === "tops") tops++;
-            else if (grp === "bottoms") bottoms++;
-            else if (grp === "shoes") shoes++;
-        });
-        const outfits = tops * bottoms * Math.max(1, shoes);
-        return { tops, bottoms, shoes, outfits };
-    }, [items, closetIds]);
 
     const filteredItems = useMemo(() => {
         return items.filter((item) => {
@@ -100,11 +67,16 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
         });
     }, [items, activeTab, searchQuery]);
 
+    const selectedItems = useMemo(
+        () => items.filter((i) => closetIds.has(i.id)),
+        [items, closetIds]
+    );
+
     if (loading) {
         return (
             <div className={styles.loading}>
                 <div className={styles.spinner} />
-                <p>Building your starter closet...</p>
+                <p>Loading your wardrobe...</p>
             </div>
         );
     }
@@ -112,21 +84,20 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
     return (
         <div className={styles.container}>
             <motion.h3 className={styles.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                Your Digital Closet
+                Tap What You Own
             </motion.h3>
             <p className={styles.subtitle}>
-                Pick what you own (or aim for the <b>3-3-3 Capsule</b>: 3 tops, 3 bottoms, 3 shoes for 27+ outfits).
+                Scan by silhouette and tap the pieces in your closet — or auto-fill essentials to jump straight to outfits.
             </p>
 
-            {/* 3-3-3 Capsule Progress Bar */}
-            <div className={styles.capsuleTracker}>
-                <span className={styles.capsulePill}>Tops: <b>{capsuleStats.tops}/3</b></span>
-                <span className={styles.capsulePill}>Bottoms: <b>{capsuleStats.bottoms}/3</b></span>
-                <span className={styles.capsulePill}>Shoes: <b>{capsuleStats.shoes}/3</b></span>
-                <span className={styles.capsuleOutfits}>
-                    <Sparkles size={13} /> {capsuleStats.outfits} {capsuleStats.outfits === 1 ? "Outfit" : "Outfits"} Ready
-                </span>
-            </div>
+            {/* Quick-Fill Essentials Bar */}
+            {onQuickFill && (
+                <div className={styles.quickFillRow}>
+                    <button type="button" className={styles.quickFillBtn} onClick={onQuickFill}>
+                        <Wand2 size={14} /> Quick-Fill Starter Essentials
+                    </button>
+                </div>
+            )}
 
             {/* Search & Category Filter Tabs */}
             <div className={styles.controls}>
@@ -134,7 +105,7 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
                     <Search size={15} className={styles.searchIcon} />
                     <input
                         type="text"
-                        placeholder="Search items (e.g. blazer, loafers, midi skirt)..."
+                        placeholder="Search (e.g. durag, blazer, joggers, loafers)..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -156,7 +127,8 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
             <div className={styles.grid}>
                 {filteredItems.map((item) => {
                     const owned = closetIds.has(item.id);
-                    const isCopied = copiedId === item.id;
+                    const activeColorId = (itemColors?.[item.id] || [])[0];
+                    const activeColorHex = QUICK_COLORS.find((c) => c.id === activeColorId)?.hex;
                     return (
                         <button
                             key={item.id}
@@ -169,21 +141,22 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={item.image_url} alt={item.name} className={styles.itemImg} />
                                 ) : (
-                                    <span className={styles.placeholder}>{getIcon(item.category, item.name)}</span>
+                                    <WardrobeIcon
+                                        category={item.category}
+                                        name={item.name}
+                                        size={30}
+                                        color={owned ? "#D4AF37" : "#FAF9F6"}
+                                    />
                                 )}
                             </div>
-                            <span
-                                className={styles.itemName}
-                                title="Click to copy item name"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigator.clipboard?.writeText(item.name);
-                                    setCopiedId(item.id);
-                                    setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1000);
-                                }}
-                            >
-                                {isCopied ? "✓ Copied" : item.name}
-                            </span>
+                            <span className={styles.itemName}>{item.name}</span>
+                            {activeColorHex && (
+                                <span
+                                    className={styles.itemColorDot}
+                                    style={{ backgroundColor: activeColorHex }}
+                                    title={`Color: ${activeColorId}`}
+                                />
+                            )}
                             <span className={styles.badge}>
                                 {owned ? <Check size={14} /> : <Plus size={14} />}
                             </span>
@@ -192,18 +165,48 @@ export default function ClosetBuilder({ items, closetIds, onToggle, onDone, load
                 })}
             </div>
 
+            {/* Optional Inline Color Strip for Selected Items */}
+            {selectedItems.length > 0 && onColorChange && (
+                <div className={styles.inlineColors}>
+                    <p className={styles.inlineColorsLabel}>Optional: Tap a color for your picked pieces</p>
+                    <div className={styles.inlineColorsList}>
+                        {selectedItems.slice(0, 6).map((item) => {
+                            const selectedCol = (itemColors?.[item.id] || [])[0];
+                            return (
+                                <div key={item.id} className={styles.inlineColorRow}>
+                                    <span className={styles.inlineColorName}>{item.name}</span>
+                                    <div className={styles.inlineSwatches}>
+                                        {QUICK_COLORS.map((c) => (
+                                            <button
+                                                key={c.id}
+                                                type="button"
+                                                title={c.label}
+                                                className={`${styles.miniSwatch} ${selectedCol === c.id ? styles.miniSwatchActive : ""}`}
+                                                style={{ backgroundColor: c.hex }}
+                                                onClick={() => onColorChange(item.id, c.id)}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
             {/* Sticky Footer Action Bar */}
             <div className={styles.stickyFooter}>
                 <span className={styles.selectedCount}>
-                    {closetIds.size} {closetIds.size === 1 ? "item" : "items"} selected
+                    {closetIds.size} {closetIds.size === 1 ? "piece" : "pieces"} in closet
                 </span>
                 <motion.button
+                    type="button"
                     className={styles.doneBtn}
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={onDone}
                 >
-                    Style My Colors ({closetIds.size}) →
+                    Choose Occasion ({closetIds.size}) →
                 </motion.button>
             </div>
         </div>

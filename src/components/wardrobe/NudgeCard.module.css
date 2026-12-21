@@ -175,6 +175,77 @@
     text-decoration: underline;
 }
 
+.primaryShopBanner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.25rem;
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.16) 0%, rgba(75, 0, 130, 0.18) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 16px;
+    text-align: left;
+    flex-wrap: wrap;
+}
+
+.shopBannerTitle {
+    font-family: var(--font-heritage);
+    font-size: 1.2rem;
+    color: var(--off-white);
+    margin: 0 0 0.2rem;
+    text-transform: capitalize;
+}
+
+.shopBannerSub {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.72);
+    margin: 0;
+}
+
+.primaryShopBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.25rem;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #0B0B0B;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.primaryShopBtn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+
+.ecoBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: rgba(212, 175, 55, 0.1);
+    color: var(--gold);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.ecoBtn:hover {
+    background: var(--gold);
+    color: #0B0B0B;
+}
+
 .bookRow {
     margin-top: 1.25rem;
     display: flex;
