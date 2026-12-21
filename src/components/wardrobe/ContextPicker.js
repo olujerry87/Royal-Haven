@@ -50,7 +50,7 @@ export default function ContextPicker({ weather, onEventSelect, onCitySearch, lo
                 <form onSubmit={handleSearch} className={styles.searchForm}>
                     <input
                         type="text"
-                        placeholder="Change city (e.g. Toronto, Lagos)..."
+                        placeholder="Search city (e.g. Toronto)..."
                         value={cityInput}
                         onChange={(e) => setCityInput(e.target.value)}
                     />

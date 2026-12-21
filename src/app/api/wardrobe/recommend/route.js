@@ -36,6 +36,21 @@ function classifyItem(item) {
     const name = (item.name || "").toLowerCase();
     const text = `${cat} ${name}`;
 
+    // Check Bottoms BEFORE Shoes so "Bootcut jeans" isn't matched by /boot/
+    if (
+        cat === "trousers" || cat === "jeans" || cat === "shorts" || cat === "skirt" ||
+        /(jean|trouser|slack|chino|pant|jogger|legging|short|skirt|culotte|palazzo|wrapper)/.test(text)
+    ) {
+        let bottomType = "tailored_bottom";
+        if (/midi skirt|maxi skirt|pleated skirt|skirt/.test(text)) bottomType = "midi_skirt";
+        else if (/wide|palazzo|baggy|cargo|flare|bootcut|culotte/.test(text)) bottomType = "wide_bottom";
+        else if (/straight|slim|skinny|jean|denim/.test(text)) bottomType = "straight_jeans";
+        else if (/jogger|sweatpant|track|legging|short/.test(text)) bottomType = "casual_bottom";
+
+        const isStatement = /wide|palazzo|cargo|pleated|leather|print|skirt/.test(text);
+        return { role: "bottom", subType: bottomType, points: isStatement ? 2 : 1 };
+    }
+
     // Shoes
     if (
         cat === "shoes" ||
@@ -64,21 +79,6 @@ function classifyItem(item) {
     // Dresses / Jumpsuits / Suits (Full Silhouette)
     if (cat === "dress" || cat === "jumpsuit" || cat === "suit" || /(dress|gown|jumpsuit|romper|suit|kaftan|bubba)/.test(text)) {
         return { role: "full", subType: /midi|maxi|gown/.test(text) ? "midi_dress" : "full_piece", points: 2 };
-    }
-
-    // Bottoms
-    if (
-        cat === "trousers" || cat === "jeans" || cat === "shorts" || cat === "skirt" ||
-        /(jean|trouser|slack|chino|pant|jogger|legging|short|skirt|culotte|palazzo|wrapper)/.test(text)
-    ) {
-        let bottomType = "tailored_bottom";
-        if (/midi skirt|maxi skirt|pleated skirt|skirt/.test(text)) bottomType = "midi_skirt";
-        else if (/wide|palazzo|baggy|cargo|flare|bootcut|culotte/.test(text)) bottomType = "wide_bottom";
-        else if (/straight|slim|skinny|jean|denim/.test(text)) bottomType = "straight_jeans";
-        else if (/jogger|sweatpant|track|legging|short/.test(text)) bottomType = "casual_bottom";
-
-        const isStatement = /wide|palazzo|cargo|pleated|leather|print|skirt/.test(text);
-        return { role: "bottom", subType: bottomType, points: isStatement ? 2 : 1 };
     }
 
     // Accessories / Headwear / Belts / Scarves
