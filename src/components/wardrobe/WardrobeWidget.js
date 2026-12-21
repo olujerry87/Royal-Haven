@@ -32,6 +32,13 @@ function getWardrobeId() {
 
 const SCREENS = ["identity", "vibe", "closet", "colors", "context", "outfit"];
 
+const slide = {
+    initial: { opacity: 0, x: 30 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -30 },
+    transition: { duration: 0.35 },
+};
+
 export default function WardrobeWidget() {
     const [screen, setScreen] = useState("identity"); 
     const [wardrobeId, setWardrobeId] = useState(null);
@@ -49,25 +56,6 @@ export default function WardrobeWidget() {
     const [cityLoading, setCityLoading] = useState(false);
     const [mounted, setMounted] = useState(false);
 
-    // Init wardrobe ID + fetch weather on mount
-    useEffect(() => {
-        console.log("Royal Haven Styling - v2.1 (Gender/Color Pro)");
-        const id = getWardrobeId();
-        setWardrobeId(id);
-
-        // We intentionally DO NOT restore gender/vibe anymore so the user always starts fresh
-        const storedIdent = localStorage.getItem("wardrobe_gender");
-        const storedVibe = localStorage.getItem("wardrobe_vibe");
-        // State remains at 'identity' on initial load
-
-        // Default to Ottawa, Canada (avoids Permissions-Policy geolocation violation in browsers)
-        // Users can switch to any city in ContextPicker.
-        fetchWeather(null, null, "Ottawa");
-        setMounted(true);
-    }, []);
-
-    if (!mounted) return <div className={styles.loadingWidget}>Loading Digital Closet...</div>;
-
     const fetchWeather = async (lat, lon, city = null) => {
         try {
             const params = city
@@ -78,11 +66,24 @@ export default function WardrobeWidget() {
             setWeather(data);
             return data;
         } catch {
-            const fallback = { temp: 18, condition: "clear", conditionLabel: "Clear Skies", emoji: "☀️", cityName: "Unknown" };
+            const fallback = { temp: 18, condition: "clear", conditionLabel: "Clear Skies", emoji: "☀️", cityName: "Ottawa, Canada" };
             setWeather(fallback);
             return fallback;
         }
     };
+
+    // Init wardrobe ID + fetch weather on mount
+    useEffect(() => {
+        const id = getWardrobeId();
+        setWardrobeId(id);
+
+        // Default to Ottawa, Canada (avoids Permissions-Policy geolocation violation in browsers)
+        // Users can switch to any city in ContextPicker.
+        fetchWeather(null, null, "Ottawa");
+        setMounted(true);
+    }, []);
+
+    if (!mounted) return <div className={styles.loadingWidget}>Loading Digital Closet...</div>;
 
     const handleCitySearch = async (e) => {
         e.preventDefault();
@@ -331,10 +332,3 @@ export default function WardrobeWidget() {
         </div>
     );
 }
-
-const slide = {
-    initial: { opacity: 0, x: 30 },
-    animate: { opacity: 1, x: 0 },
-    exit: { opacity: 0, x: -30 },
-    transition: { duration: 0.35 },
-};
