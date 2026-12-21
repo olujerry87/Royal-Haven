@@ -2,6 +2,63 @@
     padding: 0.5rem 0 1.5rem;
 }
 
+/* Weather Panel */
+.weatherPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+}
+
+.weatherMain {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.weatherEmoji {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.weatherTemp {
+    font-size: 1.65rem;
+    font-weight: 600;
+    color: var(--off-white);
+    line-height: 1.1;
+    margin: 0;
+}
+
+.conditionLabel {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0.15rem 0 0;
+}
+
+.weatherMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+}
+
+.metaChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.82);
+}
+
 .formulaHeader {
     text-align: center;
     margin-bottom: 2rem;
@@ -97,13 +154,55 @@
     box-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
 }
 
-/* Palette */
+.paletteWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 1.25rem;
+}
+
 .palette {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    margin-bottom: 2rem;
+}
+
+.paletteRule {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.48);
+    letter-spacing: 0.06em;
+}
+
+.metricsRow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+.balancePill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    color: var(--gold);
+    font-size: 0.76rem;
+}
+
+.capsuleSummary {
+    margin-top: 0.75rem;
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.capsuleSummary b {
+    color: var(--gold);
 }
 
 .swatch {
@@ -185,16 +284,18 @@
 
 .eventToggle {
     display: flex;
-    gap: 0.4rem;
+    justify-content: center;
+    gap: 0.5rem;
     flex-wrap: wrap;
+    margin-bottom: 1.75rem;
 }
 
 .eventBtn {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
-    padding: 0.35rem 0.9rem;
-    color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 0.45rem 1.05rem;
+    color: rgba(255, 255, 255, 0.75);
     font-size: 0.8rem;
     font-family: var(--font-body);
     cursor: pointer;
@@ -209,8 +310,8 @@
 .active {
     background: var(--gold);
     border-color: var(--gold);
-    color: var(--obsidian);
-    font-weight: 600;
+    color: #0B0B0B !important;
+    font-weight: 700;
 }
 
 .outfitGrid {

@@ -1,72 +1,75 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { CloudRain, Sun, Cloud, Snowflake, Loader2, Droplets, Wind, MapPin, Shirt, Archive, Layers, Footprints, Crown } from "lucide-react";
+import {
+    Loader2, Droplets, Wind, MapPin, RefreshCcw, RotateCcw, Sparkles
+} from "lucide-react";
 import styles from "./OutfitResult.module.css";
 
 const CATEGORY_EMOJIS = {
     shirt: "👕", blouse: "👚", crop_top: "👚",
-    sweater: "🧥", athletic: "🎽",
+    sweater: "🧶", athletic: "🎽",
     trousers: "👖", jeans: "👖", shorts: "🩳",
     skirt: "👗", jumpsuit: "🩱", suit: "👔",
     dress: "👗", coat: "🧥", jacket: "🧥", blazer: "🧥",
-    hat: "🧢", shoes: "👟", accessory: "👔",
+    hat: "🧢", shoes: "👟", accessory: "👜",
     scarf: "🧣", underwear: "🩲", socks: "🧦",
 };
 
 function getIcon(category, name) {
     if (!name) return CATEGORY_EMOJIS[category] || "👕";
     const lower = name.toLowerCase();
-    
-    if (lower.includes("boot")) return "👢";
-    if (lower.includes("sneaker")) return "👟";
-    if (lower.includes("sandal") || lower.includes("slide") || lower.includes("espadrille")) return "👡";
-    if (lower.includes("loafer") || lower.includes("oxford") || lower.includes("brogue") || lower.includes("monk")) return "👞";
-    if (lower.includes("stiletto") || lower.includes("pump") || lower.includes("heel")) return "👠";
-    
-    if (lower.includes("beanie") || lower.includes("trapper")) return "❄️🧢";
-    if (lower.includes("fedora") || lower.includes("top hat") || lower.includes("homburg")) return "🎩";
-    if (lower.includes("baseball") || lower.includes("snapback")) return "🧢";
-    if (lower.includes("cowboy")) return "🤠";
-    if (lower.includes("visor") || lower.includes("sun hat")) return "👒";
-    
-    if (lower.includes("tie") || lower.includes("cravat") || lower.includes("ascot")) return "👔";
-    if (lower.includes("scarf")) return "🧣";
-    if (lower.includes("jumpsuit") || lower.includes("romper") || lower.includes("dungaree")) return "🩱";
-    if (lower.includes("suit") || lower.includes("tuxedo")) return "🕴️";
 
-    return CATEGORY_EMOJIS[category] || CATEGORY_EMOJIS['shirt'];
+    if (/(jean|trouser|slack|chino|jogger|sweatpant|track pant|legging|palazzo|culotte)/.test(lower)) return "👖";
+    if (/short/.test(lower)) return "🩳";
+    if (/skirt/.test(lower)) return "👗";
+
+    if (/sneaker|trainer/.test(lower)) return "👟";
+    if (/sandal|slide|espadrille/.test(lower)) return "👡";
+    if (/loafer|oxford|brogue|monk/.test(lower)) return "👞";
+    if (/stiletto|pump|heel|mule/.test(lower)) return "👠";
+    if (/boot/.test(lower)) return "👢";
+
+    if (/beanie|trapper|baseball|snapback/.test(lower)) return "🧢";
+    if (/fedora|top hat|homburg/.test(lower)) return "🎩";
+    if (/visor|sun hat/.test(lower)) return "👒";
+    if (/tie|cravat|ascot/.test(lower)) return "👔";
+    if (/scarf/.test(lower)) return "🧣";
+    if (/jumpsuit|romper|dungaree/.test(lower)) return "🩱";
+    if (/suit|tuxedo/.test(lower)) return "🕴️";
+    if (/blazer|coat|jacket|trench/.test(lower)) return "🧥";
+    if (/blouse|crop|camisole/.test(lower)) return "👚";
+
+    return CATEGORY_EMOJIS[category] || "👕";
 }
 
-const EVENTS = ["work", "casual", "date", "gym"];
+const EVENTS = [
+    { id: "work", label: "Work" },
+    { id: "event", label: "Event" },
+    { id: "casual", label: "Casual" },
+    { id: "date", label: "Date" },
+    { id: "gym", label: "Active" },
+];
 
-const WEATHER_ICONS = {
-    rain: CloudRain,
-    snow: Snowflake,
-    clear: Sun,
-    cloudy: Cloud,
-    cold: Cloud,
-    warm: Sun,
-};
-
-export default function OutfitResult({ 
-    weather, 
-    event, 
-    onEventChange, 
-    items, 
-    loading, 
-    reasoning, 
-    formulaName, 
-    stylistAdvice, 
+export default function OutfitResult({
+    weather,
+    event,
+    onEventChange,
+    items,
+    loading,
+    reasoning,
+    formulaName,
+    stylistAdvice,
     matchRate,
+    balanceScore,
+    capsuleStats,
     stylingTips,
     colorPalette,
     onResetVibe,
-    onStartOver
+    onStartOver,
 }) {
-    const { RefreshCcw, RotateCcw } = require("lucide-react");
-
-    const WeatherIcon = WEATHER_ICONS[weather?.condition] || Sun;
+    const [copiedId, setCopiedId] = useState(null);
 
     return (
         <div className={styles.container}>
@@ -105,23 +108,19 @@ export default function OutfitResult({
                             <Wind size={12} /> {weather.windspeed} km/h Wind
                         </span>
                     )}
-                    {weather?.hourly && weather.hourly.length > 0 && (
-                        <span className={styles.metaChip} style={{ width: '100%', marginTop: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
-                            <b>Next 24h:</b> {weather.hourly.filter((_, idx) => idx % 2 === 0).join('° ')}°
-                        </span>
-                    )}
                 </div>
             </div>
 
-            {/* Event Controls */}
+            {/* Occasion Switcher */}
             <div className={styles.eventToggle}>
-                {EVENTS.map((e) => (
+                {EVENTS.map((ev) => (
                     <button
-                        key={e}
-                        className={`${styles.eventBtn} ${event === e ? styles.active : ""}`}
-                        onClick={() => onEventChange(e)}
+                        key={ev.id}
+                        type="button"
+                        className={`${styles.eventBtn} ${event === ev.id ? styles.active : ""}`}
+                        onClick={() => onEventChange(ev.id)}
                     >
-                        {e.charAt(0).toUpperCase() + e.slice(1)}
+                        {ev.label}
                     </button>
                 ))}
             </div>
@@ -129,32 +128,50 @@ export default function OutfitResult({
             {/* Formula Header */}
             {formulaName && (
                 <div className={styles.formulaHeader}>
-                    <p className={styles.vibeLabel}>Stylist Rec:</p>
+                    <p className={styles.vibeLabel}>Royal Haven Stylist Blueprint</p>
                     <h3 className={styles.formulaTitle}>{formulaName}</h3>
                     {stylistAdvice && <p className={styles.stylistAdvice}>&ldquo;{stylistAdvice}&rdquo;</p>}
-                    
+
                     {colorPalette && (
-                        <div className={styles.palette}>
-                            <div className={styles.swatch} style={{ background: colorPalette.primary }} title="Primary" />
-                            <div className={styles.swatch} style={{ background: colorPalette.secondary }} title="Secondary" />
-                            <div className={styles.swatch} style={{ background: colorPalette.accent }} title="Accent" />
-                            <span className={styles.paletteName}>{colorPalette.name}</span>
+                        <div className={styles.paletteWrap}>
+                            <div className={styles.palette}>
+                                <div className={styles.swatch} style={{ background: colorPalette.primary }} title="60% Dominant" />
+                                <div className={styles.swatch} style={{ background: colorPalette.secondary }} title="30% Secondary" />
+                                <div className={styles.swatch} style={{ background: colorPalette.accent }} title="10% Accent" />
+                                <span className={styles.paletteName}>{colorPalette.name}</span>
+                            </div>
+                            <span className={styles.paletteRule}>60% Base · 30% Secondary · 10% Pop</span>
                         </div>
                     )}
 
-                    <div className={styles.matchBarContainer}>
-                        <div className={styles.matchBarLabel}>
-                            Closet Capacity: <span>{matchRate}%</span>
+                    <div className={styles.metricsRow}>
+                        <div className={styles.matchBarContainer}>
+                            <div className={styles.matchBarLabel}>
+                                Closet Readiness <span>{matchRate}%</span>
+                            </div>
+                            <div className={styles.matchBar}>
+                                <motion.div
+                                    className={styles.matchFill}
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${matchRate}%` }}
+                                    transition={{ duration: 0.8, ease: "easeOut" }}
+                                />
+                            </div>
                         </div>
-                        <div className={styles.matchBar}>
-                            <motion.div 
-                                className={styles.matchFill} 
-                                initial={{ width: 0 }}
-                                animate={{ width: `${matchRate}%` }}
-                                transition={{ duration: 1, ease: "easeOut" }}
-                            />
-                        </div>
+
+                        {balanceScore != null && (
+                            <div className={styles.balancePill}>
+                                <Sparkles size={13} />
+                                <span>7-Point Balance: <b>{balanceScore}/7</b> (Target 6–8)</span>
+                            </div>
+                        )}
                     </div>
+
+                    {capsuleStats && (
+                        <p className={styles.capsuleSummary}>
+                            3-3-3 Capsule: {capsuleStats.tops} Tops · {capsuleStats.bottoms} Bottoms · {capsuleStats.shoes} Shoes → <b>{capsuleStats.possibleOutfits} outfits unlocked</b>
+                        </p>
+                    )}
                 </div>
             )}
 
@@ -166,72 +183,74 @@ export default function OutfitResult({
                 </div>
             ) : items.length === 0 ? (
                 <div className={styles.empty}>
-                    <p>No items matched in your closet for this combo.</p>
-                    <p style={{ opacity: 0.5, fontSize: "0.85rem" }}>Try a different event or add more items to your closet.</p>
+                    <p>No items matched in your closet for this occasion yet.</p>
+                    <p style={{ opacity: 0.6, fontSize: "0.85rem" }}>
+                        Add a top, bottom, and pair of shoes — or explore the Royal Haven curations below.
+                    </p>
                 </div>
             ) : (
-                <motion.div
-                    className={styles.outfitGrid}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                >
+                <motion.div className={styles.outfitGrid} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                     {items.map((item, i) => (
                         <motion.div
                             key={item.id}
                             className={styles.outfitCard}
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={{ opacity: 0, y: 16 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.1 }}
+                            transition={{ delay: i * 0.08 }}
                         >
                             <div className={styles.itemIcon}>
                                 {item.image_url ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={item.image_url} alt={item.name} className={styles.itemImg} />
                                 ) : (
-                                    <span style={{ fontSize: '24px', lineHeight: 1 }}>
+                                    <span style={{ fontSize: "24px", lineHeight: 1 }}>
                                         {getIcon(item.category, item.name)}
                                     </span>
                                 )}
                             </div>
-                            <p 
+                            <p
                                 className={styles.itemName}
                                 title="Click to copy item name"
-                                style={{ cursor: 'pointer' }}
-                                onClick={(e) => {
-                                    navigator.clipboard.writeText(item.name);
-                                    const orig = e.target.innerText;
-                                    e.target.innerText = "✓ Copied";
-                                    setTimeout(() => e.target.innerText = orig, 1000);
+                                style={{ cursor: "pointer" }}
+                                onClick={() => {
+                                    navigator.clipboard?.writeText(item.name);
+                                    setCopiedId(item.id);
+                                    setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1000);
                                 }}
                             >
-                                {item.name}
+                                {copiedId === item.id ? "✓ Copied" : item.name}
                             </p>
                         </motion.div>
                     ))}
                 </motion.div>
             )}
 
-            {/* Why This Look */}
+            {/* Strategic Breakdown */}
             {reasoning && (
                 <motion.div
                     className={styles.reasoning}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.4 }}
+                    transition={{ delay: 0.25 }}
                 >
                     <p className={styles.reasoningLabel}>Strategic Breakdown</p>
-                    <div className={styles.reasoningText} dangerouslySetInnerHTML={{ __html: reasoning?.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br/>') }} />
+                    <div
+                        className={styles.reasoningText}
+                        dangerouslySetInnerHTML={{
+                            __html: reasoning.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br/>"),
+                        }}
+                    />
                 </motion.div>
             )}
 
             {/* Styling Checklist */}
             {stylingTips && stylingTips.length > 0 && (
                 <div className={styles.checklist}>
-                    <p className={styles.checklistLabel}>Stylist Checklist</p>
+                    <p className={styles.checklistLabel}>Stylist Protocol Checklist</p>
                     {stylingTips.map((tip, idx) => (
                         <div key={idx} className={styles.checkItem}>
-                             <div className={styles.checkIcon}>✓</div>
-                             <p dangerouslySetInnerHTML={{ __html: tip.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') }} />
+                            <div className={styles.checkIcon}>✓</div>
+                            <p dangerouslySetInnerHTML={{ __html: tip.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>") }} />
                         </div>
                     ))}
                 </div>
@@ -240,6 +259,7 @@ export default function OutfitResult({
             {/* Footer Actions */}
             <div className={styles.footerActions}>
                 <motion.button
+                    type="button"
                     className={`${styles.actionBtn} ${styles.vibeBtn}`}
                     onClick={onResetVibe}
                     whileHover={{ scale: 1.02 }}
@@ -248,6 +268,7 @@ export default function OutfitResult({
                     <RefreshCcw size={16} /> Change Aesthetic
                 </motion.button>
                 <motion.button
+                    type="button"
                     className={`${styles.actionBtn} ${styles.startOverBtn}`}
                     onClick={onStartOver}
                     whileHover={{ scale: 1.02 }}

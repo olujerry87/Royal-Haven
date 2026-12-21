@@ -60,15 +60,9 @@ export default function WardrobeWidget() {
         const storedVibe = localStorage.getItem("wardrobe_vibe");
         // State remains at 'identity' on initial load
 
-        // Fetch weather (via server route, using geolocation if available)
-        if ("geolocation" in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                (pos) => fetchWeather(pos.coords.latitude, pos.coords.longitude),
-                () => fetchWeather(51.5074, -0.1278) // London fallback
-            );
-        } else {
-            fetchWeather(51.5074, -0.1278);
-        }
+        // Default to Ottawa, Canada (avoids Permissions-Policy geolocation violation in browsers)
+        // Users can switch to any city in ContextPicker.
+        fetchWeather(null, null, "Ottawa");
         setMounted(true);
     }, []);
 
@@ -316,16 +310,19 @@ export default function WardrobeWidget() {
                             formulaName={recommendation?.formulaName || null}
                             stylistAdvice={recommendation?.stylistAdvice || null}
                             matchRate={recommendation?.matchRate || 0}
+                            balanceScore={recommendation?.balanceScore ?? null}
+                            capsuleStats={recommendation?.capsuleStats || null}
                             stylingTips={recommendation?.stylingTips || []}
                             colorPalette={recommendation?.colorPalette || null}
                             loading={recLoading}
                             onResetVibe={handleResetVibe}
                             onStartOver={handleStartOver}
                         />
-                        {recommendation?.missingCategory && (
+                        {(recommendation?.missingCategory || recommendation?.ecosystemCurations) && (
                             <NudgeCard
                                 missingCategory={recommendation.missingCategory}
                                 product={recommendation.nudgeProduct}
+                                ecosystemCurations={recommendation.ecosystemCurations}
                             />
                         )}
                     </motion.div>

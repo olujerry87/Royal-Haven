@@ -169,7 +169,7 @@ export default function AboutClient({ page }) {
             <HeritageAnimation />
 
             {/* Styling Intelligence — FULL-BLEED SOLID BLACK SECTION (ZERO WHITE SIDE BORDERS) */}
-            <section id="styling" className={styles.fullBleedDarkSection}>
+            <section id="styling" className={styles.fullBleedDarkSection} style={{ scrollMarginTop: '90px' }}>
                 <div className={styles.journeySection}>
                     <h2 className={styles.heading} style={{ color: 'var(--gold)' }}>Styling Intelligence</h2>
                     <p className={styles.text} style={{ color: 'var(--off-white)', marginBottom: '3rem' }}>

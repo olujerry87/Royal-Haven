@@ -5,13 +5,14 @@
     gap: 1.5rem;
     padding: 1rem 0;
     width: 100%;
-    max-width: 480px;
+    max-width: 540px;
+    margin: 0 auto;
 }
 
 .title {
-    font-size: 1.5rem;
-    font-family: var(--font-playfair);
-    color: #FFF;
+    font-size: 1.7rem;
+    font-family: var(--font-heritage);
+    color: var(--gold);
     margin: 0;
 }
 
@@ -56,7 +57,7 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    border: 2px solid rgba(0,0,0,0.5);
+    border: 2px solid rgba(255, 255, 255, 0.28);
     cursor: pointer;
     transition: all 0.2s;
     padding: 0;
@@ -79,7 +80,7 @@
     border: none;
     padding: 1rem 2rem;
     border-radius: 30px;
-    font-family: var(--font-inter);
+    font-family: var(--font-body);
     font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
