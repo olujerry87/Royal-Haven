@@ -151,7 +151,7 @@ export const ROYAL_HAVEN_DESIGNS = [
     {
         id: "osa-shorts",
         name: "Osa Shorts (Fringe Cargo)",
-        keywords: ["osa", "fringe", "cargo", "fringe cargo", "osa shorts"],
+        keywords: ["osa", "fringe cargo", "fringe", "osa shorts"],
         measurements: {
             IN: {
                 sizes: ["Small (S)", "Medium (M)", "Large (L)", "Extra large (XL)"],
@@ -186,7 +186,7 @@ export const ROYAL_HAVEN_DESIGNS = [
     {
         id: "huayu-kimono",
         name: "Huáyǔ Kimono (Armor-Kaftan)",
-        keywords: ["huayu", "armor-kaftan", "kaftan", "kimono"],
+        keywords: ["huayu", "huáyǔ", "armor-kaftan", "armor kaftan", "kaftan"],
         measurements: {
             IN: {
                 sizes: ["Small (S)", "Medium (M)"],
@@ -219,7 +219,7 @@ export const ROYAL_HAVEN_DESIGNS = [
     {
         id: "igheghe-dress",
         name: "Igheghe: The Shadow Dress",
-        keywords: ["igheghe", "shadow", "dress", "shadow dress"],
+        keywords: ["igheghe", "shadow dress", "shadow"],
         measurements: {
             IN: {
                 sizes: ["Small (S)", "Medium (M)", "Large (L)", "Extra large (XL)"],
@@ -266,9 +266,9 @@ export const ROYAL_HAVEN_DESIGNS = [
                 lengths: {
                     label: "Shoulder to hem",
                     values: [
-                        { fit: "Petit", val: "16\"" },
-                        { fit: "Regular", val: "18\"" },
-                        { fit: "Tall", val: "20\"" },
+                        { fit: "Petit", val: "26\"" },
+                        { fit: "Regular", val: "29\"" },
+                        { fit: "Tall", val: "32\"" },
                     ]
                 }
             },
@@ -280,9 +280,9 @@ export const ROYAL_HAVEN_DESIGNS = [
                 lengths: {
                     label: "Shoulder to hem",
                     values: [
-                        { fit: "Petit", val: "41 cm" },
-                        { fit: "Regular", val: "46 cm" },
-                        { fit: "Tall", val: "51 cm" },
+                        { fit: "Petit", val: "66 cm" },
+                        { fit: "Regular", val: "74 cm" },
+                        { fit: "Tall", val: "81 cm" },
                     ]
                 }
             }
@@ -367,8 +367,8 @@ export const ROYAL_HAVEN_DESIGNS = [
 
     {
         id: "ankara-zubair-others",
-        name: "Ankara Short Dress & Zubair Bomber Jacket (Standard Sizing)",
-        keywords: ["ankara", "zubair", "bomber", "jacket", "dress"],
+        name: "Others (Tanzanian Bubu, Ankara Dress, Zubair, Safari, Ìràwọ̀ & Malkia Duo)",
+        keywords: ["ankara short", "zubair", "bomber", "jacket", "safari", "cargo trousers", "cargo pant", "irawo", "ìràwọ̀", "malkia", "2pc", "wura x t"],
         measurements: {
             IN: {
                 sizes: ["6", "8", "10", "12", "14", "16", "18", "20", "22", "24"],

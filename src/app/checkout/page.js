@@ -188,6 +188,27 @@ export default function Checkout() {
                     message: res.message || "10% First Order discount is reserved for first-time buyers."
                 });
             }
+
+            // Capture abandoned-cart snapshot once customer email is entered
+            if (cart && cart.length > 0) {
+                fetch("/api/email/track", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        type: "abandoned_cart",
+                        email,
+                        firstName: formData.firstName.trim(),
+                        cartItems: cart.map((i) => ({
+                            name: i.name,
+                            size: i.size,
+                            quantity: i.quantity,
+                            price: i.price,
+                            image: i.image,
+                        })),
+                        cartTotal,
+                    }),
+                }).catch(() => {});
+            }
         } catch (err) {
             console.error("Email verification error:", err);
         } finally {
@@ -306,6 +327,12 @@ export default function Checkout() {
             if (result.success) {
                 console.log("Square charge + WC order completed. Order ID:", result.orderId);
                 const buyerFirstName = formData.firstName.trim() || "";
+                // Cancel any pending abandoned-cart reminder for this email
+                fetch("/api/email/track", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ type: "order_completed", email: formData.email.trim() }),
+                }).catch(() => {});
                 clearCart();
                 router.push(`/checkout/success?orderId=${result.orderId}&name=${encodeURIComponent(buyerFirstName)}`);
             } else {

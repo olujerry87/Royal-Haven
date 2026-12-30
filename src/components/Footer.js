@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Instagram, Facebook, Mail } from "lucide-react";
@@ -9,6 +10,37 @@ import { useLanguage } from "@/context/LanguageContext";
 
 export default function Footer() {
     const { t } = useLanguage();
+    const [nlEmail, setNlEmail] = useState("");
+    const [nlConsent, setNlConsent] = useState(false);
+    const [nlStatus, setNlStatus] = useState(null);
+    const [nlLoading, setNlLoading] = useState(false);
+
+    const handleSubscribe = async (e) => {
+        e.preventDefault();
+        if (!nlEmail.trim() || !nlConsent) {
+            setNlStatus({ ok: false, msg: "Please enter your email and check the consent box." });
+            return;
+        }
+        setNlLoading(true);
+        setNlStatus(null);
+        try {
+            const res = await fetch("/api/email/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: nlEmail.trim(), consent: true, source: "footer_newsletter" }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Subscription failed");
+            localStorage.setItem("rh_subscriber_email", nlEmail.trim().toLowerCase());
+            localStorage.setItem("rh_marketing_consent", "true");
+            setNlEmail("");
+            setNlStatus({ ok: true, msg: "✨ Welcome to Royal Haven! Check your inbox for 10% off." });
+        } catch (err) {
+            setNlStatus({ ok: false, msg: err.message });
+        } finally {
+            setNlLoading(false);
+        }
+    };
 
     return (
         <footer className={styles.footer}>
@@ -100,6 +132,7 @@ export default function Footer() {
                         <Link href="/shop" className={styles.link}>{t("nav.shop", "Shop Wura")}</Link>
                         <Link href="/services" className={styles.link}>{t("nav.services", "Book Ewa")}</Link>
                         <Link href="/about" className={styles.link}>{t("nav.heritage", "Our Heritage")}</Link>
+                        <Link href="/blog" className={styles.link}>{t("nav.blog", "Blog")}</Link>
                         <Link href="/gift-card" className={styles.link}>{t("nav.giftCards", "Gift Cards")}</Link>
                     </div>
 
@@ -147,16 +180,35 @@ export default function Footer() {
                         </div>
                         <div className={styles.newsletter}>
                             <p>{t("footer.newsletterText", "Subscribe for exclusive updates.")}</p>
-                            <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+                            <form className={styles.form} onSubmit={handleSubscribe}>
                                 <label htmlFor="newsletter-email" className="sr-only">Email Address</label>
                                 <input 
                                     type="email" 
                                     id="newsletter-email"
+                                    value={nlEmail}
+                                    onChange={(e) => setNlEmail(e.target.value)}
                                     placeholder={t("footer.newsletterPlaceholder", "Your email")} 
-                                    className={styles.input} 
+                                    className={styles.input}
+                                    required
                                 />
-                                <button type="submit" className={styles.btn} aria-label="Subscribe to newsletter">{t("footer.newsletterButton", "Join")}</button>
+                                <button type="submit" className={styles.btn} disabled={nlLoading} aria-label="Subscribe to newsletter">
+                                    {nlLoading ? "..." : t("footer.newsletterButton", "Join")}
+                                </button>
                             </form>
+                            <label style={{ display: "flex", alignItems: "flex-start", gap: "0.45rem", marginTop: "0.6rem", fontSize: "0.72rem", color: "rgba(255,255,255,0.7)", cursor: "pointer", lineHeight: 1.35 }}>
+                                <input
+                                    type="checkbox"
+                                    checked={nlConsent}
+                                    onChange={(e) => setNlConsent(e.target.checked)}
+                                    style={{ marginTop: "2px" }}
+                                />
+                                <span>I agree to receive Royal Haven style updates &amp; offers.</span>
+                            </label>
+                            {nlStatus && (
+                                <p style={{ marginTop: "0.5rem", fontSize: "0.75rem", color: nlStatus.ok ? "#D4AF37" : "#FF8A80" }}>
+                                    {nlStatus.msg}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>

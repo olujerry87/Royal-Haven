@@ -108,6 +108,10 @@ export default function Navigation({ wuraCategories = [] }) {
                         {t("nav.heritage", "Heritage")}
                     </Link>
 
+                    <Link href="/blog" className={styles.link}>
+                        {t("nav.blog", "Blog")}
+                    </Link>
+
                     <Link href="/heritage#styling" className={styles.link} style={{ color: 'var(--gold)', fontWeight: 600 }}>
                         {t("nav.styling", "Styling Intelligence ✨")}
                     </Link>
@@ -190,6 +194,9 @@ export default function Navigation({ wuraCategories = [] }) {
 
                         <Link href="/heritage" onClick={() => setIsMobileMenuOpen(false)}>
                             {t("nav.ourHeritage", "Our Heritage")}
+                        </Link>
+                        <Link href="/blog" onClick={() => setIsMobileMenuOpen(false)}>
+                            {t("nav.blog", "Blog")}
                         </Link>
                         <Link href="/heritage#styling" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--gold)' }}>
                             {t("nav.stylistAi", "Stylist AI ✨")}
